@@ -277,7 +277,7 @@ function agg(){const ks=keysFor(),now=new Date(),cy=now.getFullYear()*12+now.get
  const mg=Object.keys(mt).map(n=>({n,t:mt[n],a:ma[n]||0,p:mt[n]?(ma[n]||0)/mt[n]:0,d:mt[n]-(ma[n]||0)})).sort((a,b)=>b.a-a.a);
  return{ks,pl,mg,hs,subs,daily,days,el,dim:ks.length==1?days:0,drr:ks.length==1?S.data.months[ks[0]].drr||0:0,T:pl.reduce((s,p)=>s+p.t,0),A:pl.reduce((s,p)=>s+p.a,0)}}
 const SC=()=>{const u=S.me,a=u.acc&&u.acc[S.view];return a=='all'?'':(u.scope||'')};
-function scope(g){const s=SC();if(!s)return g;g.pl=g.pl.filter(p=>own(p,s));g.mg=g.mg.filter(m=>m.n==s);g.T=g.pl.reduce((a,p)=>a+p.t,0);g.A=g.pl.reduce((a,p)=>a+p.a,0);g.daily=g.daily.map(d=>({...d,t:d.v[s]||0,v:{[s]:d.v[s]||0}}));return g}
+function scope(g){const s=SC();if(!s||S.view=='mp')return g;g.pl=g.pl.filter(p=>own(p,s));g.mg=g.mg.filter(m=>m.n==s);g.T=g.pl.reduce((a,p)=>a+p.t,0);g.A=g.pl.reduce((a,p)=>a+p.a,0);g.daily=g.daily.map(d=>({...d,t:d.v[s]||0,v:{[s]:d.v[s]||0}}));return g}
 const mc=(i,c)=>S.q.push(()=>S.ch.push(new Chart(id(i),c)));
 const pf=n=>S.prof[(n||'').toLowerCase()]||{},av=n=>{const p=pf(n);return /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(p.ph||'')?`<img class=av src="${p.ph}" alt="">`:p.av?`<span class=av>${E(p.av)}</span>`:''},nm=n=>E(pf(n).dn||n);
 const kc=(l,n,f,c='',x='')=>`<div class="card k"><small>${l}</small><b class="cu ${c}" data-n="${n}" data-f="${f}">${fv(n,f)}</b>${x?`<small class=sb>${x}</small>`:''}</div>`;
