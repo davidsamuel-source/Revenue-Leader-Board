@@ -212,6 +212,24 @@ tr.subr td{border-top:1px dashed var(--b);background:color-mix(in srgb,var(--p) 
 .hts{display:flex;gap:22px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px dashed var(--b)}.hts span{display:flex;flex-direction:column;font-size:11px;color:var(--m);text-transform:uppercase;letter-spacing:.04em}.hts b{font-size:18px;color:var(--t);text-transform:none;letter-spacing:0}
 @media(max-width:900px){.heat{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.heat{grid-template-columns:1fr}}
+/* START awards honeycomb */
+.ahs{overflow-x:auto;padding:6px 0 10px}
+.ahive{--w:clamp(140px,15.2vw,186px);display:flex;flex-direction:column;align-items:center;width:max-content;min-width:100%;margin:0 auto}
+main .ahive{--w:clamp(140px,11.5vw,216px)}
+.ahr{display:flex;gap:6px;justify-content:center}
+.ahr+.ahr{margin-top:calc(var(--w)*-.2887 + 5px)}
+.ahw{filter:drop-shadow(0 3px 7px rgba(27,42,68,.18));animation:popIn .6s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0)*90ms);transition:transform .2s}
+.ahw:hover{transform:scale(1.06);position:relative;z-index:2}
+.aht{width:var(--w);height:calc(var(--w)*1.1547);box-sizing:border-box;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:calc(var(--w)*.13) calc(var(--w)*.09);text-align:center;background:linear-gradient(160deg,color-mix(in srgb,#f5c518 16%,var(--c)),var(--c) 60%)}
+.aht.lock{opacity:.55}
+.ahe{font-size:calc(var(--w)*.2);line-height:1}
+.aht-t{font-size:max(11px,calc(var(--w)*.07));line-height:1.15}
+.aht-w{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:3px;max-width:100%}
+.aht-w .av{width:calc(var(--w)*.13);height:calc(var(--w)*.13);min-width:20px;min-height:20px;font-size:12px;margin:0}
+.aht-w b{font-size:max(11px,calc(var(--w)*.066));max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aht-w .tg{padding:1px 8px;font-size:max(10px,calc(var(--w)*.058))}
+.aht small{font-size:max(10px,calc(var(--w)*.062));line-height:1.15}
+/* END awards honeycomb */
 </style></head><body><div id=app></div>
 <script>
 /* Interview Kickstart logo (embedded) */
@@ -601,7 +619,8 @@ function consist(g){const sc={};g.ks.forEach(k=>{wkSet(k);const m=S.data.months[
  return g.pl.map(p=>({p,...(sc[p.n]||{on:0,n:0})})).filter(z=>z.n>=2).map(z=>({...z,r:z.on/z.n})).sort((a,b)=>b.r-a.r||b.on-a.on||b.p.a-a.p.a)[0]||null}
 function rnrParts(k){const a=S.rnt,d=S.rnDeck;S.rnt=k;S.rnDeck=1;try{V.rnr();return RN}finally{S.rnt=a;S.rnDeck=d}}
 function rnrFx(){cu();document.querySelectorAll('.pb i[data-w],.track i[data-w]').forEach(b=>setTimeout(()=>b.style.width=b.dataset.w+'%',80));setTimeout(()=>{const p=document.querySelector('.pod3');if(p)p.classList.add('go')},60);rnrKeys()}
-const MYS=['Mystery Champion','Rising Legend','Dark Horse'],
+function awHive(aw){const tl=(a,i)=>`<div class=ahw style="--i:${i}"><div class="aht ${a[5]?'lock':''}"><span class=ahe>${a[0]}</span><b class=aht-t>${a[1]}</b><div class=aht-w>${a[2]}</div><small class=mu>${a[3]}</small></div></div>`;return`<div class=ahs><div class=ahive>${[[0,6],[6,99]].filter(([a])=>aw.length>a).map(([a,c])=>`<div class=ahr>${aw.slice(a,c).map((x,k)=>tl(x,a+k)).join('')}</div>`).join('')}</div></div>`}
+ const MYS=['Mystery Champion','Rising Legend','Dark Horse'],
  who=p=>`<div class=who>${av(p.n)||'<span class=av>🙂</span>'}<b class=pn>${nm(p.n)}</b></div>`,
  whoM=r=>`<div class="who blr"><span class=av>🎭</span><b class=pn>${MYS[r-1]||'Mystery'}</b></div>`,
  rvTog=k=>{S.rvd=S.rvd||{};S.rvd[k]=S.rvd[k]?0:1;const on=S.rvd[k];shell();if(on)setTimeout(()=>{try{burst();sndHit()}catch(e){}},200)};
@@ -615,7 +634,7 @@ function stSlide(z){const R=S.pst.P[z.k],g=R.g,sx=R.sx,pr=R.pr,x=R.x;
  if(z.t==0){const c=+(2*Math.PI*90).toFixed(2);return`<div class=slide><h2 class=s-title>${SLE[0]} ${SLN[0]}</h2><div class=st-two><div class=ring-wrap><svg class=ring viewBox="0 0 200 200" style="--c:${c}"><defs><linearGradient id=rg x1=0 y1=0 x2=1 y2=1><stop offset=0 stop-color="#2b7cbf"/><stop offset=1 stop-color="#22c55e"/></linearGradient></defs><circle class=bg cx=100 cy=100 r=90 /><circle class=fg cx=100 cy=100 r=90 transform="rotate(-90 100 100)" data-o="${(c*(1-Math.min(pr,1))).toFixed(2)}"/></svg><div class=ring-c><b class="cu ${C(pr)}" style="font-size:clamp(28px,5vw,54px)" data-n="${pr*100}" data-f="%">${fv(pr*100,'%')}</b><small class=mu>of target</small></div></div><div class=st-meta><small class=mu>${E(sx[0])} · ${E(sx[1])}</small><div class="big cu ${C(pr)}" data-n="${g.A}" data-f="$">${fv(g.A,'$')}</div><div class=mu>of ${D(g.T)} target</div><div>${lvb(pr)}</div><div class=mu>${pr>=1?'🎉 Target achieved':`${D(Math.max(0,g.T-g.A))} to go`}</div></div></div></div>`}
  if(z.t==5)return`<div class=slide><h2 class=s-title>${SLE[5]} ${SLN[5]}</h2><div class=pod3>${R.podi}</div><div class=rvh id=rvh></div></div>`;
  if(z.t==4){const t=g.mg[0]||{n:'—',a:0,p:0};return`<div class=slide><h2 class=s-title>${SLE[4]} ${SLN[4]}</h2><div class=flip><div class=flip-in><div class="face front card"><div class=rv-q>❓</div><div class=rv-h>Highest pod achievement</div><div class=rv-dr>🥁 Drumroll…</div></div><div class="face back card"><div class=trophy>🏆</div><div class=win-n>${E(t.n)}</div><div class=win-s><b class="${C(t.p)}">${D(t.a)}</b> · ${P(t.p)} of target</div></div></div></div><div class="card rv-lanes">${R.race}</div></div>`}
- if(z.t==6)return`<div class=slide><h2 class=s-title>${SLE[6]} ${SLN[6]}</h2><div class=awd>${R.aw.map((a,i)=>`<div class="card awd-c ${a[5]?'lock':''}" style="--i:${i}"><div class=aw-e>${a[0]}</div><div class=aw-t>${a[1]}</div><div class=aw-w>${a[2]}</div><small class=mu>${a[3]}</small></div>`).join('')}</div></div>`;
+ if(z.t==6)return`<div class=slide><h2 class=s-title>${SLE[6]} ${SLN[6]}</h2>${awHive(R.aw)}</div>`;
  const W=stWin(R,z.t);return`<div class="slide"><h2 class=s-title>${SLE[z.t]} ${SLN[z.t]}</h2><div class="flip${W.ok?'':' lock'}"><div class=flip-in><div class="face front card"><div class=rv-q>${W.ok?'❓':'🔒'}</div><div class=rv-h>${W.hint}</div><div class=rv-dr>🥁 Drumroll…</div></div>${W.ok?`<div class="face back card">${W.face}</div>`:''}</div></div></div>`}
 const stFinal=z=>z.t==5?6:z.t==6?0:1,stLocked=(P,z)=>z.t>=1&&z.t<=3&&!P.P[z.k][SLK[z.t]];
 function stUpdate(){const P=S.pst,cur=P.sl[P.i],R=P.P[cur.k],n=P.sl.length,fin=stFinal(cur),lock=stLocked(P,cur),rev=cur.t>=1&&!lock&&P.rv<fin,last=P.i==n-1;
@@ -683,7 +702,7 @@ V.rnr=()=>{RN=null;const u=S.me,ks=mk(),an=ks.includes(S.rnm)?S.rnm:ks[ks.length
 <div class="card rn-hero"><div><small class=mu>Team achievement · ${E(sx[1])}</small><div class="big cu ${C(pr)}" data-n="${g.A}" data-f="$">${fv(g.A,'$')}</div><div class=mu>of ${D(g.T)} target</div></div><div><div class=row style="justify-content:space-between;margin-bottom:6px"><b>Team progress</b><b class="cu ${C(pr)}" data-n="${pr*100}" data-f="%">${fv(pr*100,'%')}</b></div><div class=pb><i data-w="${Math.min(pr,1)*100}"></i></div><div style="margin-top:10px">${lvb(pr)}</div></div></div>
 <h3 class=rn-sec>🥇 Top 3 PAs by payments${u.role=='admin'?`<button class="p rvb" onclick="rvTog('${an}|${act}')">${rvOn?'🙈 Hide names':'👁 Reveal names'}</button>`:''}</h3><div class="card pod-card"><div class=pod3>${podi}</div>${rvOn?'':'<div class=pod-note>🎭 Names stay hidden until the RNR reveal</div>'}</div>
 <h3 class=rn-sec>🏁 Top Pod</h3><div class=card>${race}</div>
-<h3 class=rn-sec>🎖️ Awards</h3><div class=awd>${aw.map(a=>`<div class="card awd-c ${a[5]?'lock':''}"><div class=aw-e>${a[0]}</div><div class=aw-t>${a[1]}</div><div class=aw-w>${a[2]}</div><small class=mu>${a[3]}</small></div>`).join('')}</div>${K.sample?'<div class=note>KPI champions use sample KPI values until the real KPI CSV is uploaded.</div>':''}
+<h3 class=rn-sec>🎖️ Awards</h3>${awHive(aw)}${K.sample?'<div class=note>KPI champions use sample KPI values until the real KPI CSV is uploaded.</div>':''}
 <h3 class=rn-sec>📋 Leaderboard · top 10</h3><div class=card><table class=rn-t><tr><th>Overall<th>Team<th>PA<th>Pod<th>Level<th>Move<th>Achievement<th>% of target${g.pl.slice(0,10).map(row).join('')}${x&&xi>=10?`<tr><td colspan=8 class=mu>⋯</td></tr>${row(x)}`:''}</table></div>`};
 V.daily=g=>{if(g.ks.length!=1)return'<div class=card>Select a single month to see the daily run rate.</div>';if(!g.daily.length)return'<div class=card><b>No daily data for this month yet</b><p class=mu>Upload the monthly Excel that includes the “Daily Net Rev” sheet (Admin → 1).</p></div>';
  const k=g.ks[0],mo=+k.slice(5)-1,yy=+k.slice(0,4),last=Math.max(0,...g.daily.filter(d=>d.t>0).map(d=>d.d)),up=Math.max(last,g.el<g.dim?g.el:0),L=g.daily.filter(d=>d.d<=up),n=L.length,drr=g.drr||g.T/g.dim,tot=L.reduce((x,d)=>x+d.t,0),rem=g.days-g.el,avg=n?tot/n:0,
