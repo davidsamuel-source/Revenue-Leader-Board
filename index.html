@@ -553,7 +553,7 @@ V.me=g=>{const u=S.me,f=pf(u.name),i=g.pl.findIndex(p=>p.n.toLowerCase()==(u.nam
  hx=(b,j)=>`<div class="hxw ${b[2]?'on':''}" title="${b[2]?'Earned':'Locked'}: ${E(b[1])}" style="--d:${j*80}ms"><div class=hx><span>${b[0]}</span><small>${SH[j]||''}</small></div></div>`,
  hive=[[0,6],[6,11]].map(([a,c])=>`<div class=hr>${B.slice(a,c).map((x,k)=>hx(x,a+k)).join('')}</div>`).join('');
  return`<div class=pf-top><div class="card pf-card"><div class=pfav onclick="var e=document.getElementById('pfe');e.hidden=!e.hidden" title="Click your photo to edit your profile" role=button tabindex=0>${av(u.name)||'<span class=av>🙂</span>'}</div><div class=pf-info><h2>Hi, ${nm(u.name)} 👋</h2><div class=mu>${E(f.bio||'Click your photo to add a tagline')}</div><div class=row style="margin:10px 0 0"><button onclick=burst()>🎉 Celebrate</button></div><div id=qb class="qb qm" onclick=qnext()></div></div><div class=pf-hive><div class=hive>${hive}</div><div class=hv-c><b>🏅 ${nb} of ${B.length}</b> badges earned${nxb>=0?` · next: ${E(B[nxb][1])}`:' · all unlocked 🎉'}</div></div><div class=pfe id=pfe hidden><b>✏️ Customize profile</b><div class=row style="margin-top:12px"><input id=pn placeholder="Display name" maxlength=30 value="${E(f.dn||'')}" style="flex:1;min-width:140px"><input id=pb placeholder="Tagline" maxlength=80 value="${E(f.bio||'')}" style="flex:1;min-width:140px"></div><div class=row>${['🦁','🚀','🔥','⚡','🎯','🏆','🦅','🐯'].map(e=>`<span class="pill ep ${f.av==e?'on':''}" onclick="S.pav=this.textContent;document.querySelectorAll('.ep').forEach(x=>x.classList.toggle('on',x==this))">${e}</span>`).join('')}<input type=file accept="image/*" onchange="pickPh(this.files[0])" style="max-width:100%"></div><button class=p onclick=saveProf()>Save profile</button></div></div><div class="card pf-tgt"><div class=row style="justify-content:space-between"><b>Target progress</b><b class="cu ${C(p.p)}" data-n="${p.p*100}" data-f="%">${fv(p.p*100,'%')}</b></div><div class=pb><i id=pbi data-w="${Math.min(p.p,1)*100}"></i></div><div class=tg3><div><small>Achieved</small><b class="${C(p.p)}">${D(p.a)}</b></div><div><small>Target</small><b>${D(p.t)}</b></div><div><small>${p.d>0?'Gap to target':'Above target'}</small><b class="${p.d>0?'A':'G'}">${D(Math.abs(p.d))}</b></div></div><div class=ms>${bd.map(([t,e,l])=>`<span class="bg ${p.p>=t?'on':''}">${e} ${l}</span>`).join('')}</div><p>${msg}</p><p>${nx?`⬆️ ${D(nx.a-p.a)} more to overtake <b>${nm(nx.n)}</b> (#${i}).`:'👑 You lead the board. Defend it!'}</p></div></div>
-${K.sample?'<div class=note>ℹ️ KPI values below are sample data until the real KPI CSV is uploaded.</div>':''}<h3 class=sec>KPI scorecard · overall ranks</h3><div class=kg6>${rc.map((c,j)=>`<div class=kcol>${c}${rl[j]||''}</div>`).join('')}</div>
+${sf(()=>xpBar(p,B,g))}${K.sample?'<div class=note>ℹ️ KPI values below are sample data until the real KPI CSV is uploaded.</div>':''}<h3 class=sec>KPI scorecard · overall ranks</h3><div class=kg6>${rc.map((c,j)=>`<div class=kcol>${c}${rl[j]||''}</div>`).join('')}</div>
 <div class="card wbx"><b>📡 Webinar counts</b><div class=wbg>${wx[0]||wx[1]?`<div class=cv style="height:190px"><canvas id=wb></canvas></div>`:'<p class=mu>No webinar data for this period.</p>'}<table><tr><th>Webinar<th>Count<th>Overall PA rank<th>Team rank${wo.map(([l,o],j)=>`<tr><td>${l}<td>${wx[j]?Math.round(wx[j].val).toLocaleString('en-US'):'—'}<td>${wx[j]?`#${wx[j].rk} of ${o.L.length}`:'—'}<td>${wx[j]?(t=>`#${t[0]} of ${t[1]}`)(trk(o,wx[j])):'—'}`).join('')}</table></div></div>
 <h3 class=sec>Revenue KPIs</h3>${kg([incCard,kc('Overall rank',i+1,'#','',`of ${g.pl.length} · top ${top}%`),kc('Team rank',ti+1,'#','',`of ${tm.length} in ${E(p.m)}`),kc('Achievement',p.a,'$',C(p.p)),kc('Target',p.t,'$'),(()=>{const n=p.t*(1-p.p),v=rem>0?(n>0?D(n/rem)+'/day':'✓ Met'):p.p>=1?'✓ Met':'Closed',x=rem>0?(n>0?`${D(n)} left ÷ ${rem} days`:'Target achieved'):p.p>=1?'Target achieved':`Missed by ${D(n)}`;return`<div class="card k"><small>NRR · Needed run rate</small><b class=${n>0?'A':'G'}>${v}</b><small class=sb>${x}</small></div>`})()])}
 ${pp}${incDet}`};
@@ -714,8 +714,7 @@ V.rnr=()=>{RN=null;const u=S.me,ks=mk(),an=ks.includes(S.rnm)?S.rnm:ks[ks.length
  RN={g,sx,act,x,xi,pr,aw,podi,race,pl_,rs,cons:cn,closer:clo,who:t3.map(p=>p?who(p):'')};return head+tabs+`<div class=row style="margin-top:14px"><b>🏅 Find a PA's rank</b><select onchange="S.rnp=this.value;shell()"><option value="">Select a PA${names.map(n=>`<option value="${E(n)}" ${n==sp?'selected':''}>${E(n)}`).join('')}</select></div>${kg(cards)}${x?`<div class=note>Overall (team) rank by period: ${allp}</div>`:''}
 <div class="card rn-hero"><div><small class=mu>Team achievement · ${E(sx[1])}</small><div class="big cu ${C(pr)}" data-n="${g.A}" data-f="$">${fv(g.A,'$')}</div><div class=mu>of ${D(g.T)} target</div></div><div><div class=row style="justify-content:space-between;margin-bottom:6px"><b>Team progress</b><b class="cu ${C(pr)}" data-n="${pr*100}" data-f="%">${fv(pr*100,'%')}</b></div><div class=pb><i data-w="${Math.min(pr,1)*100}"></i></div><div style="margin-top:10px">${lvb(pr)}</div></div></div>
 <h3 class=rn-sec>🥇 Top 3 PAs by payments${u.role=='admin'?`<button class="p rvb" onclick="rvTog('${an}|${act}')">${rvOn?'🙈 Hide names':'👁 Reveal names'}</button>`:''}</h3><div class="card pod-card"><div class=pod3>${podi}</div>${rvOn?'':'<div class=pod-note>🎭 Names stay hidden until the RNR reveal</div>'}</div>
-<h3 class=rn-sec>🏁 Top Pod</h3><div class=card>${race}</div>
-<h3 class=rn-sec>🎖️ Awards</h3>${awHive(aw)}${K.sample?'<div class=note>KPI champions use sample KPI values until the real KPI CSV is uploaded.</div>':''}
+${sf(()=>rnrX(g,K,{sk,cn,rs,pl_}))}${K.sample?'<div class=note>KPI champions use sample KPI values until the real KPI CSV is uploaded.</div>':''}
 <h3 class=rn-sec>📋 Leaderboard · top 10</h3><div class=card><table class=rn-t><tr><th>Overall<th>Team<th>PA<th>Pod<th>Level<th>Move<th>Achievement<th>% of target${g.pl.slice(0,10).map(row).join('')}${x&&xi>=10?`<tr><td colspan=8 class=mu>⋯</td></tr>${row(x)}`:''}</table></div>`};
 /* NEW: sub-pod managers (e.g. Kiran, Jaya) get their own daily column, built from per-PA daily revenue saved from the Raw sheet (month.pd). Display only: totals, DRR and targets are untouched. */
 function subD(g){const k=g.ks.length==1?g.ks[0]:'',pd=k&&(S.data.months[k]||{}).pd;if(!pd||!g.daily.length)return g;const sb=g.subs.filter(s=>g.pl.some(p=>p.s==s)),sc=SC();if(!sb.length)return g;g.daily=g.daily.map(d=>{const x={};sb.forEach(s=>x[s]=g.pl.filter(p=>p.s==s).reduce((a,p)=>a+(((pd[p.n.toLowerCase()]||[])[d.d-1])||0),0));return sc&&sb.includes(sc)?{...d,t:x[sc],v:{[sc]:x[sc]}}:{...d,v:{...d.v,...x}}});return g}
@@ -830,5 +829,65 @@ const csvq=v=>/[",\n\r]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':St
  plab=()=>{const x=(pOpts()[S.pt]||[]).find(z=>z[0]==S.pv);return x?x[1]:String(S.pv)};
 ['upl','kupl','kclr','kwb','qaUpl','qaClr','addU','delU','resetPw','bulk','saveCur','addQ','delQ','setDrr','incSave','incAddPlan','incDelPlan','incRow','pub'].forEach(n=>{const f=window[n];if(typeof f!='function')return;window[n]=function(...a){const done=r=>{if(n!='pub')save();return r},r=f.apply(this,a);return r&&r.then?r.then(done):done(r)}});
 Object.keys(V).forEach(k=>{const f=V[k];if(typeof f!='function')return;V[k]=function(...a){try{return f.apply(this,a)}catch(e){console.error('Screen '+k,e);return`<div class=card role=alert><b>⚠️ This screen could not be built</b><p class=mu>${E(String(e&&e.message||e))} (screen: ${k})</p></div>`}}});
+ /* ===== IK RNR / My Progress patch =====
+   PASTE this whole block just BEFORE the last line that starts with:  (async()=>{if(LS.th)
+   Then make the two small edits described in the chat reply. */
+
+/* ---- RNR: webinar top 3, M0 top 3, Best POD (60/20/20), shout-outs, team quests ---- */
+function rnrX(g,K,o){
+ const med=['🥇','🥈','🥉'],pa=n=>g.pl.find(z=>z.n.toLowerCase()==String(n).toLowerCase()),
+  gv=(m,k)=>{const t=K.out[m],x=t&&t.by[k];return x?x:null},
+  reg=k=>{const a=gv('webinar_pre_count',k),b=gv('webinar_post_count',k);return(a?a.val:0)+(b?b.val:0)},
+  row=(i,n,main,sub)=>`<div class=gx style="--i:${i}"><span class=gm>${med[i]}</span>${av(n)}<div class=gxn><b>${nm(n)}</b><small class=mu>${sub}</small></div><span class=kv>${main}</span></div>`,
+  box=(t,l,h)=>`<div class="card gxc"><b>${t}</b>${l.length?l.join(''):`<p class=mu>${h}</p>`}</div>`,
+  WA=K.out.webinar_attendance,M0=K.out.m0_conversion;
+ /* 2. Webinar: attended / registrations, min 100 registrations */
+ const wa=(WA?WA.L:[]).filter(x=>pa(x.n)).map(x=>({n:x.n,at:x.val,rg:reg(x.k)})).filter(x=>x.rg>=100).map(x=>({...x,r:x.at/x.rg})).sort((a,b)=>b.r-a.r||b.at-a.at).slice(0,3);
+ /* 3. M0 sales conversions */
+ const m0=(M0?M0.L:[]).filter(x=>pa(x.n)&&x.val>0).slice(0,3);
+ /* 4. Best POD = 60% revenue ach% + 20% WA% + 20% M0 conv% */
+ const pods=g.mg.map(m=>{let at=0,rg=0,u=0,ld=0;memOf(g.pl,m.n).forEach(p=>{const k=p.n.toLowerCase(),w=gv('webinar_attendance',k),c=gv('m0_conversion',k);at+=w?w.val:0;rg+=reg(k);if(c){u+=c.v;ld+=c.b}});
+  const rv=m.p*100,wp=rg?at/rg*100:0,cv=ld>0?u/ld*100:(rg?u/rg*100:0);return{n:m.n,rv,wp,cv,u,s:rv*.6+wp*.2+cv*.2}}).sort((a,b)=>b.s-a.s),best=pods[0];
+ /* 5. Shout-outs: only #1 per category */
+ const one=t=>{const x=t&&t.L.find(z=>pa(z.n));return x||null},dl=one(K.out.call_attempts),du=one(K.out.call_duration),
+  sh=[['📞','Top Dials',dl&&dl.n,dl&&Math.round(dl.val).toLocaleString('en-US')+' call attempts'],
+   ['⏱️','Top Call Duration',du&&du.n,du&&kfmt(K.idx.call_duration||{type:'duration'},du.val)+' on calls'],
+   ['🔥','Streak King',o.sk&&o.sk.c>0&&o.sk.p.n,o.sk&&o.sk.c+' month'+(o.sk.c==1?'':'s')+' at 100%+'],
+   ['📈','Most Consistent',o.cn&&o.cn.p.n,o.cn&&o.cn.on+' of '+o.cn.n+' weeks on pace'],
+   ['🚀','Rising Star',o.rs&&o.rs.p.n,o.rs&&'▲ '+o.rs.d+' places vs '+E(o.pl_)]];
+ /* Team quests (gamified) */
+ const pr=g.T?g.A/g.T:0,on=g.pl.filter(p=>p.p>=1).length,Q=[['Team hits 100% of target',pr>=1],['Half the PAs reach target',on>=g.pl.length/2],['A pod crosses 100%',g.mg.some(m=>m.p>=1)],['Someone hits 125% Legend',g.pl.some(p=>p.p>=1.25)]],qd=Q.filter(q=>q[1]).length;
+ return`<div class="card xpc"><div class=row style="justify-content:space-between"><b>🎮 Team quests</b><b class=xpv>${qd} / ${Q.length} complete</b></div><div class=xp style="height:12px"><i style="width:${qd/Q.length*100}%"></i></div><div class=ms style="margin-top:10px">${Q.map(([t,d])=>`<span class="bg ${d?'on':''}">${d?'✅':'🎯'} ${t}</span>`).join('')}</div></div>
+<div class=gxg>${box('📡 Top 3 · Webinar attendance <small class=mu>(min 100 registrations)</small>',wa.map((x,i)=>row(i,x.n,P(x.r),`${Math.round(x.at)} attended of ${Math.round(x.rg)} registered`)),'No PA has 100+ registrations in this period.')}
+${box('💼 Top 3 · M0 sales conversions',m0.map((x,i)=>row(i,x.n,Math.round(x.val)+' M0',x.b>0?P(x.v/x.b)+' conversion':'M0 units')),'No M0 conversion data for this period.')}</div>
+<h3 class=rn-sec>🏁 Best POD <small class=mu style="font-weight:500">60% revenue · 20% webinar % · 20% M0 conv %</small></h3>
+<div class="card pod-card">${best?`<div class=bp><div class=trophy>🏆</div><div><small class=mu>Best POD</small><div class=win-n>${E(best.n.toUpperCase())}</div><div class=win-s>Score <b class=G>${best.s.toFixed(1)}%</b></div></div></div>`:''}
+<table class=rn-t><tr><th>#<th>POD<th>Revenue ach. (60%)<th>Webinar % (20%)<th>M0 conv % (20%)<th>Total score${pods.map((p,i)=>`<tr class="${i==0?'me':''}"><td>${rk(i+1)}<td><b>${E(p.n)}</b><td>${p.rv.toFixed(2)}% <small class=mu>→ ${(p.rv*.6).toFixed(1)}</small><td>${p.wp.toFixed(2)}% <small class=mu>→ ${(p.wp*.2).toFixed(1)}</small><td>${p.cv.toFixed(2)}% <small class=mu>→ ${(p.cv*.2).toFixed(1)}</small><td><div class=pw><i style="width:${Math.min(100,p.s)}%"></i></div><b>${p.s.toFixed(1)}%</b>`).join('')}</table>
+<small class=mu>Webinar % = attended ÷ (pre + post webinar counts) summed over the pod's PAs. M0 conv % = M0 units ÷ leads when leads exist in the data, otherwise ÷ registrations.</small></div>
+<h3 class=rn-sec>📣 Shout-outs</h3><div class=awd>${sh.map(([e,t,n,s],i)=>n?`<div class="card awd-c shx" style="--i:${i}"><span class=aw-e>${e}</span><div class=aw-t>${t}</div><div class=aw-w>${av(n)}<b>${nm(n)}</b></div><small class=mu>${s}</small></div>`:`<div class="card awd-c lock"><span class=aw-e>🔒</span><div class=aw-t>${t}</div><small class=mu>No data yet</small></div>`).join('')}</div>`}
+
+/* ---- My Progress: level / XP / quests ---- */
+function xpBar(p,B,g){const l=lvl(p.p),c=streak(p.n,g.ks[g.ks.length-1]),nb=B.filter(b=>b[2]).length,xp=Math.round(p.p*1000)+nb*50+c*100,
+ Q=[['Reach 50% of target',p.p>=.5],['Reach 100% of target',p.p>=1],['Earn 5 badges',nb>=5],['2-month streak',c>=2]];
+ return`<div class="card xpc"><div class=row style="justify-content:space-between"><b>🎮 Level ${l.i+1} · ${l.e} ${l.n}</b><b class=xpv>⚡ ${xp.toLocaleString('en-US')} XP</b></div><div class=xp style="height:12px"><i style="width:${Math.round(l.xp*100)}%"></i></div><small class=mu>${l.nx?Math.round(l.xp*100)+'% to '+l.nx[2]+' '+l.nx[1]:'Max level reached 👑'}</small><div class=ms style="margin-top:10px">${Q.map(([t,d])=>`<span class="bg ${d?'on':''}">${d?'✅':'🎯'} ${t}</span>`).join('')}</div></div><br>`}
+
+/* ---- Styles + scroll-reveal micro-animations ---- */
+(()=>{const s=document.createElement('style');s.textContent=`
+.rvl{opacity:0;transform:translateY(14px);transition:opacity .5s,transform .5s}.rvl.rvl-in{opacity:1;transform:none}
+.card{transition:box-shadow .2s,transform .5s,opacity .5s}.card:hover{box-shadow:0 12px 28px rgba(27,42,68,.12)}
+tbody tr,table tr{transition:background .15s}tr:hover td:first-child{box-shadow:inset 3px 0 var(--p)}
+.rk{transition:transform .2s}tr:hover .rk,.gx:hover .gm{transform:scale(1.18) rotate(-6deg)}
+button:not(:disabled):hover{transform:translateY(-1px)}button.p:hover{box-shadow:0 6px 18px color-mix(in srgb,var(--p) 45%,transparent)}
+.gxg{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));margin-bottom:16px}
+.gxc>b{display:block;margin-bottom:8px}.gx{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;animation:laneIn .5s both;animation-delay:calc(var(--i,0)*120ms);transition:background .2s,transform .2s}
+.gx:hover{background:color-mix(in srgb,var(--p) 8%,transparent);transform:translateX(4px)}.gxn{flex:1;min-width:0}.gm{font-size:26px;display:inline-block;transition:transform .2s}
+.bp{display:flex;align-items:center;gap:16px;justify-content:center;margin-bottom:12px}.bp .trophy{font-size:56px}
+.pw{height:8px;border-radius:9px;background:var(--b);overflow:hidden;margin-bottom:3px}.pw i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#2b7cbf,#22c55e);animation:grow 1.4s cubic-bezier(.2,.8,.2,1)}
+.xpc .xp i{animation:grow 1.4s cubic-bezier(.2,.8,.2,1)}@keyframes grow{from{width:0}}
+.xpv{background:linear-gradient(90deg,#f59e0b,#f5c518);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.shx{animation:popIn .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*110ms)}
+.bg.on{animation:pop .6s}.hxw.on:hover{animation:hxPop .5s}`;document.head.appendChild(s)})();
+function rvl(){const m=document.getElementById('v');if(!m||!('IntersectionObserver'in window))return;const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('rvl-in');io.unobserve(e.target)}}),{threshold:.05});m.querySelectorAll('.card,.sec,.rn-sec').forEach(e=>{e.classList.add('rvl');io.observe(e)})}
+const _shell=shell;shell=function(){_shell.apply(this,arguments);try{rvl()}catch(e){}};
 (async()=>{if(LS.th)document.documentElement.dataset.theme=LS.th;id('app').innerHTML='<div class=boot role=status><div class=spin></div>Loading…</div>';await load();const u=SS.rlu&&Date.now()-(+SS.rlt||0)<288e5&&S.users.find(x=>x.email==SS.rlu);u?start(u):loginUI()})();
 </script></body></html>
