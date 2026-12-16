@@ -1126,7 +1126,7 @@ addEventListener('scroll',()=>document.documentElement.classList.toggle('px-scro
 addEventListener('resize',()=>moveInk(false),{passive:true});
 if(document.fonts)document.fonts.ready.then(()=>moveInk(false)); /* tab widths change once Manrope loads */
 })();
-/* ===== RNR Present v2: slides are cut from the RNR tab's own HTML, so the values always match ===== */
+/* ===== RNR Present v3: slides are cut from the RNR tab's own HTML, so the values always match ===== */
 (()=>{
 const css=document.createElement('style');css.id='px-deck-css';css.textContent=`
 #px-deck{--bg:#081022;--c:#111d38;--t:#f2f5fd;--m:#9fb0d0;--b:#243457;--p:#58a9ea;--pd:#a9d4f6;--g:#2fd178;--a:#f5b83d;--r:#ff6b6b;--gold:#f5c518;
@@ -1159,7 +1159,6 @@ const css=document.createElement('style');css.id='px-deck-css';css.textContent=`
 #px-deck .pxpod .pod3{gap:28px;margin:0}#px-deck .pxpod .pl{transition:opacity .7s,transform .7s cubic-bezier(.22,1,.36,1)}
 #px-deck .pxpod .pl .pn{font-size:30px}#px-deck .pxpod .pl .big{font-size:38px!important}#px-deck .pxpod .pl small{font-size:17px}
 #px-deck .pxpod .stp.s1{height:190px}#px-deck .pxpod .stp.s2{height:135px}#px-deck .pxpod .stp.s3{height:100px}
-#px-deck .pl.px-hide{opacity:0;transform:translateY(50px)}
 /* top 3 lists */
 #px-deck .pxtop .gxc{padding:30px 34px}#px-deck .pxtop .gxc>b{font-size:24px;margin-bottom:18px}
 #px-deck .pxtop .gx{padding:30px 18px;gap:20px;border-top:1px solid var(--b)}#px-deck .pxtop .gm{font-size:52px}
@@ -1167,8 +1166,6 @@ const css=document.createElement('style');css.id='px-deck-css';css.textContent=`
 /* best POD */
 #px-deck .pxbest td{font-size:21px;padding:11px 10px}#px-deck .pxbest .win-n{font-size:52px}#px-deck .pxbest .win-s{font-size:24px}
 #px-deck .pxbest .bp,#px-deck .pxbest table{transition:opacity .7s,transform .7s cubic-bezier(.22,1,.36,1)}
-#px-deck .pxbest.px-wait .bp,#px-deck .pxbest.px-wait table{opacity:0;transform:scale(.96)}
-.pxbest{position:relative}.pxbest.px-wait::after{content:"🥁 Drumroll…";position:absolute;inset:0;display:grid;place-items:center;font-size:56px;font-weight:800}
 /* shout-outs */
 #px-deck .pxshout .awd{grid-template-columns:repeat(5,minmax(0,1fr));gap:22px;margin:0}
 #px-deck .pxshout .awd-c{padding:44px 16px;gap:16px;opacity:1}#px-deck .pxshout .aw-e{font-size:72px}#px-deck .pxshout .aw-t{font-size:21px;color:var(--gold)}
@@ -1192,30 +1189,132 @@ function source(k){
  const ks=mk(),an=ks.includes(S.rnm)?S.rnm:ks[ks.length-1],key=an+'|'+k,
   old={t:S.rnt,d:S.rnDeck,p:S.rnp,r:S.rvd};
  S.rnt=k;S.rnDeck=0;S.rnp='';S.rvd={[key]:1};
- try{const box=document.createElement('div');box.innerHTML=V.rnr();return RN?{box,sx:RN.sx}:null}
+ try{const box=document.createElement('div');box.innerHTML=V.rnr();return RN?{box,sx:RN.sx,names:RN.g.pl.map(p=>p.n)}:null}
  finally{S.rnt=old.t;S.rnDeck=old.d;S.rnp=old.p;S.rvd=old.r}
 }
 
 function slides(src){
  const q=s=>src.box.querySelector(s),pods=src.box.querySelectorAll('.pod-card'),tables=src.box.querySelectorAll('table.rn-t'),
   last=tables[tables.length-1],top=q('.gxg'),shout=q('.awd'),list=[],
-  add=(title,sub,cls,html,steps)=>list.push({title,sub,cls,html,steps:steps||0});
+  add=(title,sub,cls,html)=>list.push({title,sub,cls,html});
  add('', '', 'pxcov', `<div class=pxc>${logoImg()}<h1>Rewards &amp;<br>Recognition</h1><span>${E(src.sx[1])}</span></div>`);
  if(q('.rn-hero'))add('Team achievement',src.sx[1],'pxhero',q('.rn-hero').outerHTML);
- if(pods[0])add('Top 3 PAs by payments',src.sx[1],'pxpod',pods[0].innerHTML.replace(/<div class=("?)pod-note\1>.*?<\/div>/,''),3);
+ if(pods[0])add('Top 3 PAs by payments',src.sx[1],'pxpod',pods[0].innerHTML.replace(/<div class=("?)pod-note\1>.*?<\/div>/,''));
  if(top)add('Top performers','Webinar attendance and M0 sales conversions','pxtop',top.outerHTML);
- if(pods[1])add('Best POD','60% revenue, 20% webinar %, 20% M0 conversion %','pxbest px-wait',pods[1].outerHTML,1);
+ if(pods[1])add('Best POD','60% revenue, 20% webinar %, 20% M0 conversion %','pxbest',pods[1].outerHTML);
  if(shout)add('Shout-outs',src.sx[1],'pxshout',shout.outerHTML);
  if(last)add('Leaderboard top 10',src.sx[1],'pxten',last.closest('.card').outerHTML);
  return list;
 }
 
-/* apply the current reveal step to the visible slide */
-function reveal(el){
- const s=D.list[D.i];
- if(s.cls=='pxpod')el.querySelectorAll('.pl').forEach(p=>p.classList.toggle('px-hide',D.step<4-+p.dataset.r)); /* 3rd, 2nd, 1st */
- if(s.cls.startsWith('pxbest'))el.querySelector('.pxw').classList.toggle('px-wait',D.step<1);
+/* ---- sound, confetti and timing helpers ---- */
+const rnd=a=>a[Math.random()*a.length|0];
+function loop(ms,fn){const t=setInterval(fn,ms);D.loops.push(t);return t}
+function clap(vol,secs){ /* applause: many short band-passed noise bursts */
+ const c=S.snd&&ac();if(!c)return;
+ const buf=c.createBuffer(1,900,c.sampleRate),d=buf.getChannelData(0);for(let i=0;i<900;i++)d[i]=(Math.random()*2-1)*(1-i/900);
+ for(let i=0;i<secs*110;i++){const at=Math.random()*secs,s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();
+  s.buffer=buf;f.type='bandpass';f.frequency.value=900+Math.random()*1800;g.gain.value=vol*Math.min(1,at*4+.2)*(1-at/secs*.8);
+  s.connect(f);f.connect(g);g.connect(c.destination);s.start(c.currentTime+at)}
 }
+const beat=v=>{const c=S.snd&&ac();if(c)tick(c,c.currentTime,v)};
+/* Web Animations are used so reveals still move when the computer has system animations switched off */
+const pop=(el,delay)=>el.animate([{opacity:0,transform:'scale(.4) translateY(30px)'},{opacity:1,transform:'scale(1.15)',offset:.65},{opacity:1,transform:'none'}],{duration:800,delay:delay||0,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'});
+function confetti(n){
+ const col=['#f5c518','#58a9ea','#2fd178','#ff6b6b','#fff'];
+ for(let i=0;i<n;i++){const p=document.createElement('b');
+  p.style.cssText=`position:absolute;top:-20px;left:${Math.random()*100}%;width:${6+Math.random()*8}px;height:${10+Math.random()*8}px;background:${rnd(col)};pointer-events:none`;
+  D.el.appendChild(p);
+  p.animate([{transform:'none'},{transform:`translate(${(Math.random()-.5)*240}px,${innerHeight+60}px) rotate(${Math.random()*1080}deg)`}],{duration:2200+Math.random()*1800,delay:Math.random()*500,fill:'backwards'}).onfinish=()=>p.remove();
+ }
+}
+function celebrate(big){
+ D.el.animate([{filter:'brightness(2)'},{filter:'none'}],{duration:500});
+ confetti(big?220:70);sndHit();clap(big?.5:.3,big?4:1.8);
+}
+
+/* drumroll that gets faster while `spin` shuffles names, then `done` */
+function suspense(ms,spin,done){
+ let gap=110,shown=0;const start=Date.now();
+ const step=()=>{
+  const p=(Date.now()-start)/ms;
+  beat(.12+p*.3);if(Date.now()-shown>60+p*220){shown=Date.now();spin()}
+  D.pending.t=setTimeout(step,gap);gap=Math.max(32,gap*.94);
+ };
+ const finish=()=>{clearTimeout(D.pending.t);clearTimeout(D.pending.end);D.pending=null;done()};
+ D.pending={finish,end:setTimeout(finish,ms)};step();
+}
+
+function stop(){
+ D.loops.forEach(clearInterval);D.loops=[];
+ if(D.pending){clearTimeout(D.pending.t);clearTimeout(D.pending.end);D.pending=null}
+}
+
+/* ---- reveal scripts: each returns one function per click ---- */
+const SETUP={
+ /* numbers roll until the next click, then lock in with applause */
+ pxhero(f){
+  const nums=[...f.querySelectorAll('.cu')],bars=[...f.querySelectorAll('.pb i')],lv=f.querySelector('.lvl');
+  if(lv)lv.style.visibility='hidden';
+  const roll=loop(70,()=>{
+   nums.forEach(e=>e.textContent=fv(e.dataset.f=='%'?Math.random()*100:+e.dataset.n*(.4+Math.random()*1.2),e.dataset.f));
+   bars.forEach(b=>b.style.width=10+Math.random()*85+'%');beat(.1);
+  });
+  return[quiet=>{
+   clearInterval(roll);
+   nums.forEach(e=>{e.textContent=fv(+e.dataset.n,e.dataset.f);if(!quiet)pop(e)});
+   bars.forEach(b=>b.style.width=b.dataset.w+'%');
+   if(lv){lv.style.visibility='';if(!quiet)pop(lv,300)}
+   if(!quiet)celebrate(1);
+  }];
+ },
+ /* everything visible except the person; names keep rotating. Clicks reveal 3rd, 2nd, 1st */
+ pxpod(f){
+  const slots=[...f.querySelectorAll('.pl')].map(p=>{
+   const who=p.querySelector('.who'),real=who.innerHTML,s={rank:+p.dataset.r,who,real,open:false};
+   who.innerHTML='<span class=av>🎭</span><b class=pn></b>';s.pn=who.querySelector('.pn');s.pn.innerHTML=nm(rnd(D.names));
+   return s;
+  });
+  loop(100,()=>{slots.forEach(s=>{if(!s.open)s.pn.innerHTML=nm(rnd(D.names))});if(slots.some(s=>!s.open))beat(.04)});
+  return slots.sort((a,b)=>b.rank-a.rank).map(s=>quiet=>{
+   const open=()=>{s.open=true;s.who.innerHTML=s.real;if(!quiet){pop(s.who);celebrate(s.rank==1)}};
+   quiet?open():suspense(s.rank==1?3000:1600,()=>{},open);
+  });
+ },
+ /* one name per click: webinar 3rd to 1st, then M0 3rd to 1st */
+ pxtop(f){
+  return[...f.querySelectorAll('.gxc')].flatMap(box=>[...box.querySelectorAll('.gx')].reverse().map(row=>{
+   const name=row.querySelector('.gxn b'),real=name.innerHTML,face=row.querySelector('.av');
+   name.textContent='? ? ? ? ?';if(face)face.style.visibility='hidden';
+   return quiet=>{
+    const open=()=>{name.innerHTML=real;row.style.background='';if(face)face.style.visibility='';if(!quiet){pop(row);confetti(50);sndHit();clap(.3,1.5)}};
+    if(quiet)return open();
+    row.style.background='rgba(245,197,24,.18)';
+    suspense(1800,()=>name.innerHTML=nm(rnd(D.names)),open);
+   };
+  }));
+ },
+ /* slot-machine pod names, then trophy drop and the table cascades from last place to first */
+ pxbest(f){
+  const table=f.querySelector('table'),rows=[...table.rows].slice(1),name=f.querySelector('.win-n'),score=f.querySelector('.win-s'),cup=f.querySelector('.trophy');
+  if(!name)return[];
+  const real=name.innerHTML,pods=rows.map(r=>r.cells[1].textContent.toUpperCase());
+  name.textContent='? ? ?';score.style.visibility=table.style.visibility='hidden';
+  cup.style.display='inline-block';
+  const idle=cup.animate([{transform:'rotate(-8deg)'},{transform:'rotate(8deg)'}],{duration:600,iterations:Infinity,direction:'alternate'});
+  return[quiet=>{
+   const open=()=>{
+    idle.cancel();name.innerHTML=real;score.style.visibility=table.style.visibility='';
+    if(quiet)return;
+    cup.animate([{transform:'translateY(-500px) scale(3) rotate(-40deg)',opacity:0},{transform:'translateY(14px) scale(1.25)',opacity:1,offset:.7},{transform:'none'}],{duration:1000,easing:'ease-in'});
+    pop(name,500);pop(score,800);
+    rows.forEach((r,i)=>r.animate([{opacity:0,transform:'translateX(-400px)'},{opacity:1,transform:'none'}],{duration:600,delay:1100+(rows.length-1-i)*280,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}));
+    celebrate(1);
+   };
+   quiet?open():suspense(3600,()=>name.textContent=rnd(pods),open);
+  }];
+ }
+};
 
 function fit(el){
  const b=el.querySelector('.pxb'),w=el.querySelector('.pxw');
@@ -1223,16 +1322,17 @@ function fit(el){
 }
 
 function show(i,dir){
- const s=D.list[i];D.i=i;D.step=dir<0?s.steps:0;
- const stage=D.el.querySelector('.pxs');
+ stop();
+ const s=D.list[i],stage=D.el.querySelector('.pxs');D.i=i;D.step=0;
  stage.querySelectorAll('.pxf').forEach(o=>{o.classList.add('out');setTimeout(()=>o.remove(),320)});
  const f=document.createElement('section');f.className='pxf';f.style.setProperty('--d',dir<0?-1:1);
  f.innerHTML=(s.title?`<div class=pxh><h2>${E(s.title)}</h2><p>${E(s.sub)}</p></div>`:'')+`<div class=pxb><div class="pxw ${s.cls}">${s.html}</div></div>`;
  stage.appendChild(f);
  const pod=f.querySelector('.pod3');
  if(pod){pod.classList.add('go');pod.querySelectorAll('.pl').forEach(p=>p.classList.remove('show','me'))}
- reveal(f);fit(f);cu(f);
- setTimeout(()=>f.querySelectorAll('.pb i[data-w]').forEach(b=>b.style.width=b.dataset.w+'%'),150);
+ fit(f);
+ D.acts=SETUP[s.cls]?SETUP[s.cls](f):[];
+ if(dir<0){D.acts.forEach(a=>a(true));D.step=D.acts.length;stop()} /* going back shows the finished slide */
  bar();
 }
 
@@ -1244,20 +1344,18 @@ function bar(){
 }
 
 function next(){
- const s=D.list[D.i];
- if(D.step<s.steps){
-  D.step++;reveal([...D.el.querySelectorAll('.pxf')].pop());
-  if(D.step==s.steps){burst();sndHit()}
- }else if(D.i<D.list.length-1)show(D.i+1,1);
+ if(D.pending)return D.pending.finish(); /* a click during the drumroll reveals immediately */
+ if(D.step<D.acts.length)D.acts[D.step++]();
+ else if(D.i<D.list.length-1)show(D.i+1,1);
 }
 function prev(){
- if(D.step>0){D.step--;reveal([...D.el.querySelectorAll('.pxf')].pop())}
+ if(D.step>0)show(D.i,1); /* replay this slide's reveal */
  else if(D.i>0)show(D.i-1,-1);
 }
 
 function load(k){
  const src=source(k);if(!src)return alert('No data for the selected presentation period');
- D.k=k;D.list=slides(src);show(0,1);
+ D.k=k;D.names=src.names;D.list=slides(src);show(0,1);
 }
 
 const scale=()=>D&&D.el.style.setProperty('--k',Math.min(innerWidth/1600,innerHeight/900));
@@ -1265,14 +1363,15 @@ function keys(e){
  const k=e.key;
  if(k=='Escape')return close();
  if((k==' '||k=='Enter')&&e.target.tagName=='BUTTON')return; /* the button handles itself */
- if(['ArrowRight','PageDown',' ','Enter'].includes(k)){e.preventDefault();next()}
+ if(['ArrowRight','PageDown',' ','Enter'].includes(k)){e.preventDefault();if(!e.repeat)next()}
  else if(['ArrowLeft','PageUp'].includes(k)){e.preventDefault();prev()}
- else if(k=='Home')show(0,-1);
+ else if(k=='Home')show(0,1);
 }
 const fsChange=()=>{if(D&&D.full&&!document.fullscreenElement)close();else if(D&&document.fullscreenElement)D.full=1};
 
 function close(){
  if(!D)return;
+ stop();
  D.el.remove();removeEventListener('resize',scale);document.removeEventListener('keydown',keys);document.removeEventListener('fullscreenchange',fsChange);
  document.body.classList.remove('present');const y=D.y;D=null;
  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
@@ -1286,7 +1385,8 @@ rnrPres=function(){
  if(!source(k))return alert('No data for the selected presentation period');
  const el=document.createElement('div');el.id='px-deck';el.tabIndex=-1;el.setAttribute('role','dialog');el.setAttribute('aria-label','RNR presentation');
  el.innerHTML='<div class=pxg></div><div class=pxs></div><div class=pxn></div>';
- D={el,y:scrollY,full:0};
+ D={el,y:scrollY,full:0,loops:[],acts:[]};
+ S.snd=true;ac(); /* sound starts on; the Present click lets the browser play it */
  document.body.appendChild(el);document.body.classList.add('present');scale();
  el.addEventListener('click',e=>{
   const b=e.target.closest('button');
