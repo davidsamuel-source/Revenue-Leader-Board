@@ -967,10 +967,7 @@ function rnrX(g,K,o){
    ['🔥','Streak King',o.sk&&o.sk.c>0&&o.sk.p.n,o.sk&&o.sk.c+' month'+(o.sk.c==1?'':'s')+' at 100%+'],
    ['📈','Most Consistent',o.cn&&o.cn.p.n,o.cn&&o.cn.on+' of '+o.cn.n+' weeks on pace'],
    ['🚀','Rising Star',o.rs&&o.rs.p.n,o.rs&&'▲ '+o.rs.d+' places vs '+E(o.pl_)]];
- /* Team quests (gamified) */
- const pr=g.T?g.A/g.T:0,on=g.pl.filter(p=>p.p>=1).length,Q=[['Team hits 100% of target',pr>=1],['Half the PAs reach target',on>=g.pl.length/2],['A pod crosses 100%',g.mg.some(m=>m.p>=1)],['Someone hits 125% Legend',g.pl.some(p=>p.p>=1.25)]],qd=Q.filter(q=>q[1]).length;
- return`<div class="card xpc"><div class=row style="justify-content:space-between"><b>🎮 Team quests</b><b class=xpv>${qd} / ${Q.length} complete</b></div><div class=xp style="height:12px"><i style="width:${qd/Q.length*100}%"></i></div><div class=ms style="margin-top:10px">${Q.map(([t,d])=>`<span class="bg ${d?'on':''}">${d?'✅':'🎯'} ${t}</span>`).join('')}</div></div>
-<div class=gxg>${box('📡 Top 3 · Webinar attendance <small class=mu>(min 100 registrations)</small>',wa.map((x,i)=>row(i,x.n,P(x.r),`${Math.round(x.at)} attended of ${Math.round(x.rg)} registered`)),'No PA has 100+ registrations in this period.')}
+  return`<div class=gxg>${box('📡 Top 3 · Webinar attendance <small class=mu>(min 100 registrations)</small>',wa.map((x,i)=>row(i,x.n,P(x.r),`${Math.round(x.at)} attended of ${Math.round(x.rg)} registered`)),'No PA has 100+ registrations in this period.')}
 ${box('💼 Top 3 · M0 sales conversions',m0.map((x,i)=>row(i,x.n,Math.round(x.val)+' M0',x.b>0?P(x.v/x.b)+' conversion':'M0 units')),'No M0 conversion data for this period.')}</div>
 <h3 class=rn-sec>🏁 Best POD <small class=mu style="font-weight:500">60% revenue · 20% webinar % · 20% M0 conv %</small></h3>
 <div class="card pod-card">${best?`<div class=bp><div class=trophy>🏆</div><div><small class=mu>Best POD</small><div class=win-n>${E(best.n.toUpperCase())}</div><div class=win-s>Score <b class=G>${best.s.toFixed(1)}%</b></div></div></div>`:''}
@@ -1128,6 +1125,183 @@ if(window.matchMedia('(hover:hover) and (pointer:fine)').matches){
 addEventListener('scroll',()=>document.documentElement.classList.toggle('px-scrolled',scrollY>8),{passive:true});
 addEventListener('resize',()=>moveInk(false),{passive:true});
 if(document.fonts)document.fonts.ready.then(()=>moveInk(false)); /* tab widths change once Manrope loads */
+})();
+/* ===== RNR Present v2: slides are cut from the RNR tab's own HTML, so the values always match ===== */
+(()=>{
+const css=document.createElement('style');css.id='px-deck-css';css.textContent=`
+#px-deck{--bg:#081022;--c:#111d38;--t:#f2f5fd;--m:#9fb0d0;--b:#243457;--p:#58a9ea;--pd:#a9d4f6;--g:#2fd178;--a:#f5b83d;--r:#ff6b6b;--gold:#f5c518;
+ position:fixed;inset:0;z-index:100;overflow:hidden;color:var(--t);outline:0;cursor:default;
+ background:radial-gradient(70vw 55vh at 50% -10%,rgba(43,124,191,.38),transparent 70%),radial-gradient(55vw 50vh at 100% 110%,rgba(245,197,24,.13),transparent 70%),var(--bg)}
+/* fixed 1600x900 canvas, scaled to any screen or projector */
+.pxs{position:absolute;left:50%;top:50%;width:1600px;height:900px;margin:-450px 0 0 -800px;transform:scale(var(--k,1))}
+.pxf{position:absolute;inset:0;display:flex;flex-direction:column;padding:44px 80px 96px;animation:pxsIn .7s cubic-bezier(.22,1,.36,1) both}
+.pxf.out{animation:pxsOut .3s ease-in forwards;pointer-events:none}
+@keyframes pxsIn{from{opacity:0;transform:translateX(calc(var(--d,1)*60px))}}
+@keyframes pxsOut{to{opacity:0;transform:translateX(calc(var(--d,1)*-60px))}}
+.pxh{text-align:center;margin-bottom:28px}.pxh h2{font-size:46px;font-weight:800;letter-spacing:-.03em;margin:0}
+.pxh p{margin:4px 0 0;color:var(--m);font-size:19px}
+.pxh::after{content:"";display:block;width:72px;height:4px;border-radius:4px;margin:14px auto 0;background:linear-gradient(90deg,var(--p),var(--gold))}
+.pxb{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}.pxw{width:100%}
+#px-deck .card{border-color:var(--b);box-shadow:0 30px 70px -30px #000;background-image:none}
+#px-deck .card:hover{transform:none}
+#px-deck th{position:static;font-size:16px;background:rgba(255,255,255,.04)}
+#px-deck .rvl{opacity:1;transform:none}
+/* cover */
+.pxc{margin:auto;text-align:center}.pxc img{height:70px;background:#fff;padding:12px 22px;border-radius:16px}
+.pxc h1{font-size:92px;line-height:1.05;letter-spacing:-.04em;margin:44px 0 18px;font-weight:800}
+.pxc span{display:inline-block;font-size:28px;font-weight:700;padding:10px 34px;border-radius:99px;border:1px solid var(--gold);color:var(--gold)}
+/* team achievement */
+#px-deck .rn-hero{grid-template-columns:1fr;gap:40px;padding:64px 80px;margin:0;border-radius:28px}
+#px-deck .rn-hero small{font-size:24px}#px-deck .rn-hero .big{font-size:140px;line-height:1.1}
+#px-deck .rn-hero .mu{font-size:28px}#px-deck .rn-hero b{font-size:28px}#px-deck .rn-hero .pb{height:24px}#px-deck .rn-hero .lvl{font-size:20px;padding:6px 18px}
+/* podium */
+#px-deck .pod-card:before{display:none}
+#px-deck .pxpod .pod3{gap:28px;margin:0}#px-deck .pxpod .pl{transition:opacity .7s,transform .7s cubic-bezier(.22,1,.36,1)}
+#px-deck .pxpod .pl .pn{font-size:30px}#px-deck .pxpod .pl .big{font-size:38px!important}#px-deck .pxpod .pl small{font-size:17px}
+#px-deck .pxpod .stp.s1{height:190px}#px-deck .pxpod .stp.s2{height:135px}#px-deck .pxpod .stp.s3{height:100px}
+#px-deck .pl.px-hide{opacity:0;transform:translateY(50px)}
+/* top 3 lists */
+#px-deck .pxtop .gxc{padding:30px 34px}#px-deck .pxtop .gxc>b{font-size:24px;margin-bottom:18px}
+#px-deck .pxtop .gx{padding:30px 18px;gap:20px;border-top:1px solid var(--b)}#px-deck .pxtop .gm{font-size:52px}
+#px-deck .pxtop .gxn b{display:block;font-size:32px}#px-deck .pxtop .gxn small{font-size:18px}#px-deck .pxtop .kv{font-size:40px;color:var(--gold)}
+/* best POD */
+#px-deck .pxbest td{font-size:21px;padding:11px 10px}#px-deck .pxbest .win-n{font-size:52px}#px-deck .pxbest .win-s{font-size:24px}
+#px-deck .pxbest .bp,#px-deck .pxbest table{transition:opacity .7s,transform .7s cubic-bezier(.22,1,.36,1)}
+#px-deck .pxbest.px-wait .bp,#px-deck .pxbest.px-wait table{opacity:0;transform:scale(.96)}
+.pxbest{position:relative}.pxbest.px-wait::after{content:"🥁 Drumroll…";position:absolute;inset:0;display:grid;place-items:center;font-size:56px;font-weight:800}
+/* shout-outs */
+#px-deck .pxshout .awd{grid-template-columns:repeat(5,minmax(0,1fr));gap:22px;margin:0}
+#px-deck .pxshout .awd-c{padding:44px 16px;gap:16px;opacity:1}#px-deck .pxshout .aw-e{font-size:72px}#px-deck .pxshout .aw-t{font-size:21px;color:var(--gold)}
+#px-deck .pxshout .aw-w{flex-direction:column;font-size:30px}#px-deck .pxshout small{font-size:17px}
+/* top 10 */
+#px-deck .pxten td{font-size:19px;padding:7px 10px}#px-deck .pxten .av{box-shadow:none}
+/* controls */
+.pxn{position:absolute;left:0;right:0;bottom:18px;display:flex;gap:14px;align-items:center;justify-content:center;opacity:.55;transition:opacity .3s}.pxn:hover,.pxn:focus-within{opacity:1}
+#px-deck button{background:rgba(255,255,255,.08);border:1px solid var(--b);color:var(--t);box-shadow:none}
+#px-deck button.on{background:var(--p);border-color:var(--p);color:#06101f}
+.pxn i{width:9px;height:9px;border-radius:9px;background:var(--b);transition:width .35s,background .35s}.pxn i.on{width:30px;background:var(--gold)}
+.pxg{position:absolute;left:0;top:0;height:4px;background:linear-gradient(90deg,var(--p),var(--gold));transition:width .5s cubic-bezier(.22,1,.36,1)}
+`;
+document.head.appendChild(css);
+
+const PL=['Month','Quarter','Half-year','Year'];
+let D=null; /* open deck state */
+
+/* render the RNR tab off screen for period k (names revealed), then restore the live state */
+function source(k){
+ const ks=mk(),an=ks.includes(S.rnm)?S.rnm:ks[ks.length-1],key=an+'|'+k,
+  old={t:S.rnt,d:S.rnDeck,p:S.rnp,r:S.rvd};
+ S.rnt=k;S.rnDeck=0;S.rnp='';S.rvd={[key]:1};
+ try{const box=document.createElement('div');box.innerHTML=V.rnr();return RN?{box,sx:RN.sx}:null}
+ finally{S.rnt=old.t;S.rnDeck=old.d;S.rnp=old.p;S.rvd=old.r}
+}
+
+function slides(src){
+ const q=s=>src.box.querySelector(s),pods=src.box.querySelectorAll('.pod-card'),tables=src.box.querySelectorAll('table.rn-t'),
+  last=tables[tables.length-1],top=q('.gxg'),shout=q('.awd'),list=[],
+  add=(title,sub,cls,html,steps)=>list.push({title,sub,cls,html,steps:steps||0});
+ add('', '', 'pxcov', `<div class=pxc>${logoImg()}<h1>Rewards &amp;<br>Recognition</h1><span>${E(src.sx[1])}</span></div>`);
+ if(q('.rn-hero'))add('Team achievement',src.sx[1],'pxhero',q('.rn-hero').outerHTML);
+ if(pods[0])add('Top 3 PAs by payments',src.sx[1],'pxpod',pods[0].innerHTML.replace(/<div class=("?)pod-note\1>.*?<\/div>/,''),3);
+ if(top)add('Top performers','Webinar attendance and M0 sales conversions','pxtop',top.outerHTML);
+ if(pods[1])add('Best POD','60% revenue, 20% webinar %, 20% M0 conversion %','pxbest px-wait',pods[1].outerHTML,1);
+ if(shout)add('Shout-outs',src.sx[1],'pxshout',shout.outerHTML);
+ if(last)add('Leaderboard top 10',src.sx[1],'pxten',last.closest('.card').outerHTML);
+ return list;
+}
+
+/* apply the current reveal step to the visible slide */
+function reveal(el){
+ const s=D.list[D.i];
+ if(s.cls=='pxpod')el.querySelectorAll('.pl').forEach(p=>p.classList.toggle('px-hide',D.step<4-+p.dataset.r)); /* 3rd, 2nd, 1st */
+ if(s.cls.startsWith('pxbest'))el.querySelector('.pxw').classList.toggle('px-wait',D.step<1);
+}
+
+function fit(el){
+ const b=el.querySelector('.pxb'),w=el.querySelector('.pxw');
+ if(b&&w&&w.offsetHeight>b.clientHeight)w.style.transform=`scale(${b.clientHeight/w.offsetHeight})`;
+}
+
+function show(i,dir){
+ const s=D.list[i];D.i=i;D.step=dir<0?s.steps:0;
+ const stage=D.el.querySelector('.pxs');
+ stage.querySelectorAll('.pxf').forEach(o=>{o.classList.add('out');setTimeout(()=>o.remove(),320)});
+ const f=document.createElement('section');f.className='pxf';f.style.setProperty('--d',dir<0?-1:1);
+ f.innerHTML=(s.title?`<div class=pxh><h2>${E(s.title)}</h2><p>${E(s.sub)}</p></div>`:'')+`<div class=pxb><div class="pxw ${s.cls}">${s.html}</div></div>`;
+ stage.appendChild(f);
+ const pod=f.querySelector('.pod3');
+ if(pod){pod.classList.add('go');pod.querySelectorAll('.pl').forEach(p=>p.classList.remove('show','me'))}
+ reveal(f);fit(f);cu(f);
+ setTimeout(()=>f.querySelectorAll('.pb i[data-w]').forEach(b=>b.style.width=b.dataset.w+'%'),150);
+ bar();
+}
+
+function bar(){
+ D.el.querySelector('.pxg').style.width=(D.i+1)/D.list.length*100+'%';
+ D.el.querySelector('.pxn').innerHTML=PL.map((l,k)=>`<button data-k=${k} class="${k==D.k?'on':''}">${l}</button>`).join('')+
+  `<button data-a=prev aria-label="Previous">◀</button>${D.list.map((_,n)=>`<i class="${n==D.i?'on':''}"></i>`).join('')}<button data-a=next aria-label="Next">▶</button>`+
+  `<button data-a=snd aria-label="Toggle sound">${S.snd?'🔊':'🔇'}</button><button data-a=exit>✕ Exit</button>`;
+}
+
+function next(){
+ const s=D.list[D.i];
+ if(D.step<s.steps){
+  D.step++;reveal([...D.el.querySelectorAll('.pxf')].pop());
+  if(D.step==s.steps){burst();sndHit()}
+ }else if(D.i<D.list.length-1)show(D.i+1,1);
+}
+function prev(){
+ if(D.step>0){D.step--;reveal([...D.el.querySelectorAll('.pxf')].pop())}
+ else if(D.i>0)show(D.i-1,-1);
+}
+
+function load(k){
+ const src=source(k);if(!src)return alert('No data for the selected presentation period');
+ D.k=k;D.list=slides(src);show(0,1);
+}
+
+const scale=()=>D&&D.el.style.setProperty('--k',Math.min(innerWidth/1600,innerHeight/900));
+function keys(e){
+ const k=e.key;
+ if(k=='Escape')return close();
+ if((k==' '||k=='Enter')&&e.target.tagName=='BUTTON')return; /* the button handles itself */
+ if(['ArrowRight','PageDown',' ','Enter'].includes(k)){e.preventDefault();next()}
+ else if(['ArrowLeft','PageUp'].includes(k)){e.preventDefault();prev()}
+ else if(k=='Home')show(0,-1);
+}
+const fsChange=()=>{if(D&&D.full&&!document.fullscreenElement)close();else if(D&&document.fullscreenElement)D.full=1};
+
+function close(){
+ if(!D)return;
+ D.el.remove();removeEventListener('resize',scale);document.removeEventListener('keydown',keys);document.removeEventListener('fullscreenchange',fsChange);
+ document.body.classList.remove('present');const y=D.y;D=null;
+ if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+ scrollTo(0,y);
+}
+
+/* replaces the old Present handler; same admin-only rule, same "Present" period dropdown */
+rnrPres=function(){
+ if(!S.me||S.me.role!='admin'||D)return;
+ const k=S.rnpp!=null?+S.rnpp:+S.rnt||0;
+ if(!source(k))return alert('No data for the selected presentation period');
+ const el=document.createElement('div');el.id='px-deck';el.tabIndex=-1;el.setAttribute('role','dialog');el.setAttribute('aria-label','RNR presentation');
+ el.innerHTML='<div class=pxg></div><div class=pxs></div><div class=pxn></div>';
+ D={el,y:scrollY,full:0};
+ document.body.appendChild(el);document.body.classList.add('present');scale();
+ el.addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(!b)return next();
+  if(b.dataset.k!=null)load(+b.dataset.k);
+  else if(b.dataset.a=='next')next();
+  else if(b.dataset.a=='prev')prev();
+  else if(b.dataset.a=='snd'){S.snd=!S.snd;if(S.snd)ac();bar()}
+  else close();
+  if(D)el.focus();
+ });
+ addEventListener('resize',scale);document.addEventListener('keydown',keys);document.addEventListener('fullscreenchange',fsChange);
+ load(k);el.focus();
+ const req=el.requestFullscreen&&el.requestFullscreen();if(req)req.catch(()=>{});
+};
 })();
 (async()=>{if(LS.th)document.documentElement.dataset.theme=LS.th;id('app').innerHTML='<div class=boot role=status><div class=spin></div>Loading…</div>';await load();const u=SS.rlu&&Date.now()-(+SS.rlt||0)<288e5&&S.users.find(x=>x.email==SS.rlu);u?start(u):loginUI()})();
 </script></body></html>
