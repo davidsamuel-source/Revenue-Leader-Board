@@ -1126,7 +1126,7 @@ addEventListener('scroll',()=>document.documentElement.classList.toggle('px-scro
 addEventListener('resize',()=>moveInk(false),{passive:true});
 if(document.fonts)document.fonts.ready.then(()=>moveInk(false)); /* tab widths change once Manrope loads */
 })();
-/* ===== RNR Present v4: slides are cut from the RNR tab's own HTML, so the values always match ===== */
+/* ===== RNR Present v5: slides are cut from the RNR tab's own HTML, so the values always match ===== */
 (()=>{
 const css=document.createElement('style');css.id='px-deck-css';css.textContent=`
 #px-deck{--bg:#081022;--c:#111d38;--t:#f2f5fd;--m:#9fb0d0;--b:#243457;--p:#58a9ea;--pd:#a9d4f6;--g:#2fd178;--a:#f5b83d;--r:#ff6b6b;--gold:#f5c518;
@@ -1207,41 +1207,97 @@ function slides(src){
  return list;
 }
 
-/* ---- sound, confetti and timing helpers ---- */
+/* ---- warm bass-friendly sound helpers ---- */
 const rnd=a=>a[Math.random()*a.length|0];
 function loop(ms,fn){const t=setInterval(fn,ms);D.loops.push(t);return t}
-function clap(vol,secs){ /* applause: many short band-passed noise bursts */
+
+/* warm, low-mid applause swell: no harsh high-frequency hiss */
+function clap(vol,secs){
  const c=S.snd&&ac();if(!c)return;
- const buf=c.createBuffer(1,900,c.sampleRate),d=buf.getChannelData(0);for(let i=0;i<900;i++)d[i]=(Math.random()*2-1)*(1-i/900);
- for(let i=0;i<secs*110;i++){const at=Math.random()*secs,s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();
-  s.buffer=buf;f.type='bandpass';f.frequency.value=900+Math.random()*1800;g.gain.value=vol*Math.min(1,at*4+.2)*(1-at/secs*.8);
-  s.connect(f);f.connect(g);g.connect(c.destination);s.start(c.currentTime+at)}
+ const len=Math.floor(c.sampleRate*.04),buf=c.createBuffer(1,len,c.sampleRate),d=buf.getChannelData(0);
+ for(let i=0;i<len;i++)d[i]=Math.sin(Math.PI*i/len)*(Math.random()*2-1);
+ const count=Math.min(Math.floor(secs*55),260);
+ for(let i=0;i<count;i++){
+  const at=Math.random()*secs,s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();
+  const env=Math.sin(Math.min(1,at/Math.max(.15,secs*.35))*(Math.PI/2))*(1-at/secs*.75);
+  s.buffer=buf;
+  f.type='bandpass';f.frequency.value=480+Math.random()*550;f.Q.value=1.1;
+  g.gain.value=vol*.42*Math.max(.05,env);
+  s.connect(f);f.connect(g);g.connect(c.destination);
+  s.start(c.currentTime+at);
+ }
 }
-/* soft timpani roll: overlapping low hits with a gentle attack, so it reads as one rumble instead of clicks.
-   drum(level) starts it or glides to a new level over `secs`; drum(0) fades it out */
+
+/* warm sub-bass & timpani roll: smooth low-pass filter and soft attack */
 let R=null;
 function drum(level,secs){
  const c=S.snd&&ac();
- if(R&&(!level||!c)){const r=R;R=null;clearInterval(r.timer);r.out.gain.setTargetAtTime(0,r.c.currentTime,.06);setTimeout(()=>r.out.disconnect(),600)}
+ if(R&&(!level||!c)){const r=R;R=null;clearInterval(r.timer);r.out.gain.setTargetAtTime(0,r.c.currentTime,.09);setTimeout(()=>r.out.disconnect(),700)}
  if(!level||!c)return;
  if(!R){
-  const out=c.createGain(),tone=c.createBiquadFilter(),noise=c.createBuffer(1,c.sampleRate*.3,c.sampleRate),d=noise.getChannelData(0);
-  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-  out.gain.value=0;tone.type='lowpass';tone.frequency.value=520;tone.connect(out);out.connect(c.destination);
+  const out=c.createGain(),lp=c.createBiquadFilter(),sub=c.createBiquadFilter();
+  const noise=c.createBuffer(1,Math.floor(c.sampleRate*.25),c.sampleRate),nd=noise.getChannelData(0);
+  for(let i=0;i<nd.length;i++)nd[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/nd.length);
+  out.gain.value=0;
+  lp.type='lowpass';lp.frequency.value=310;lp.Q.value=.7;
+  sub.type='lowshelf';sub.frequency.value=95;sub.gain.value=6;
+  lp.connect(sub);sub.connect(out);out.connect(c.destination);
+
   const hit=(at,strong)=>{
-   const env=c.createGain(),o=c.createOscillator(),n=c.createBufferSource(),skin=c.createGain(),v=(strong?.55:.4)*(.85+Math.random()*.3);
-   env.gain.setValueAtTime(0,at);env.gain.linearRampToValueAtTime(v,at+.014);env.gain.exponentialRampToValueAtTime(.001,at+.26);
-   o.frequency.setValueAtTime(104,at);o.frequency.exponentialRampToValueAtTime(82,at+.2);
-   n.buffer=noise;skin.gain.value=.5;o.connect(env);n.connect(skin);skin.connect(env);env.connect(tone);
-   o.start(at);o.stop(at+.28);n.start(at);n.stop(at+.28);
+   const env=c.createGain(),o=c.createOscillator(),n=c.createBufferSource(),nGain=c.createGain();
+   const baseFreq=strong?62:72,peak=(strong?.52:.34)*(.9+Math.random()*.2);
+   o.type='sine';
+   o.frequency.setValueAtTime(baseFreq*1.35,at);
+   o.frequency.exponentialRampToValueAtTime(baseFreq,at+.18);
+   env.gain.setValueAtTime(.0001,at);
+   env.gain.linearRampToValueAtTime(peak,at+.028);
+   env.gain.exponentialRampToValueAtTime(.0008,at+.36);
+
+   n.buffer=noise;
+   nGain.gain.setValueAtTime(.0001,at);
+   nGain.gain.linearRampToValueAtTime(strong?.14:.08,at+.03);
+   nGain.gain.exponentialRampToValueAtTime(.0008,at+.22);
+
+   o.connect(env);n.connect(nGain);nGain.connect(env);env.connect(lp);
+   o.start(at);o.stop(at+.38);n.start(at);n.stop(at+.24);
   };
-  R={c,out,next:c.currentTime+.02,n:0};
-  const r=R,fill=()=>{r.next=Math.max(r.next,c.currentTime);while(r.next<c.currentTime+.25){hit(r.next,r.n++%2==0);r.next+=.052+Math.random()*.006}};
-  fill();r.timer=setInterval(fill,100);
+  R={c,out,next:c.currentTime+.03,n:0};
+  const r=R,fill=()=>{r.next=Math.max(r.next,c.currentTime);while(r.next<c.currentTime+.28){hit(r.next,r.n++%3==0);r.next+=.085+Math.random()*.012}};
+  fill();r.timer=setInterval(fill,110);
  }
  const g=R.out.gain,t=c.currentTime;
- g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(level,t+(secs||.4));
+ g.cancelScheduledValues(t);g.setValueAtTime(Math.max(.0001,g.value),t);g.linearRampToValueAtTime(Math.max(.0001,level),t+(secs||.45));
 }
+
+/* deep bass thump + warm low-mid chord for reveals */
+function bassHit(big){
+ const c=S.snd&&ac();if(!c)return;
+ const now=c.currentTime,lp=c.createBiquadFilter(),master=c.createGain();
+ lp.type='lowpass';lp.frequency.setValueAtTime(big?680:480,now);lp.frequency.exponentialRampToValueAtTime(180,now+(big?1.1:.65));
+ master.gain.setValueAtTime(.001,now);master.gain.linearRampToValueAtTime(big?.42:.28,now+.025);master.gain.exponentialRampToValueAtTime(.0008,now+(big?1.2:.7));
+ lp.connect(master);master.connect(c.destination);
+
+ /* sub boom */
+ const boom=c.createOscillator(),boomG=c.createGain();
+ boom.type='sine';
+ boom.frequency.setValueAtTime(big?110:95,now);
+ boom.frequency.exponentialRampToValueAtTime(44,now+(big?.55:.35));
+ boomG.gain.setValueAtTime(.9,now);boomG.gain.exponentialRampToValueAtTime(.001,now+(big?.65:.4));
+ boom.connect(boomG);boomG.connect(lp);boom.start(now);boom.stop(now+(big?.7:.45));
+
+ /* warm fifth / octave pad */
+ const notes=big?[130.81,196.00,261.63]:[130.81,196.00];
+ notes.forEach((freq,idx)=>{
+  const osc=c.createOscillator(),g=c.createGain();
+  osc.type='triangle';
+  osc.frequency.setValueAtTime(freq,now+idx*.04);
+  g.gain.setValueAtTime(.0001,now+idx*.04);
+  g.gain.linearRampToValueAtTime(.18/(idx+1),now+idx*.04+.04);
+  g.gain.exponentialRampToValueAtTime(.0008,now+(big?1.05:.6));
+  osc.connect(g);g.connect(lp);osc.start(now+idx*.04);osc.stop(now+(big?1.1:.65));
+ });
+}
+
 /* Web Animations are used so reveals still move when the computer has system animations switched off */
 const pop=(el,delay)=>el.animate([{opacity:0,transform:'scale(.4) translateY(30px)'},{opacity:1,transform:'scale(1.15)',offset:.65},{opacity:1,transform:'none'}],{duration:800,delay:delay||0,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'});
 function confetti(n){
@@ -1253,8 +1309,8 @@ function confetti(n){
  }
 }
 function celebrate(big){
- D.el.animate([{filter:'brightness(2)'},{filter:'none'}],{duration:500});
- confetti(big?220:70);sndHit();clap(big?.5:.3,big?4:1.8);
+ D.el.animate([{filter:'brightness(1.35)'},{filter:'none'}],{duration:450});
+ confetti(big?220:70);bassHit(big);clap(big?.45:.25,big?3.2:1.5);
 }
 
 /* drumroll that gets faster while `spin` shuffles names, then `done` */
@@ -1313,7 +1369,7 @@ const SETUP={
    const name=row.querySelector('.gxn b'),real=name.innerHTML,face=row.querySelector('.av');
    name.textContent='? ? ? ? ?';if(face)face.style.visibility='hidden';
    return quiet=>{
-    const open=()=>{name.innerHTML=real;row.style.background='';if(face)face.style.visibility='';if(!quiet){pop(row);confetti(50);sndHit();clap(.3,1.5)}};
+    const open=()=>{name.innerHTML=real;row.style.background='';if(face)face.style.visibility='';if(!quiet){pop(row);confetti(50);bassHit(false);clap(.25,1.2)}};
     if(quiet)return open();
     row.style.background='rgba(245,197,24,.18)';
     suspense(1800,()=>name.innerHTML=nm(rnd(D.names)),open);
