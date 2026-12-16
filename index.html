@@ -402,7 +402,7 @@ function agg(){const ks=keysFor(),now=new Date(),cy=now.getFullYear()*12+now.get
  /* NEW: sub-pod roll-up. Every manager that appears as a pod manager of a PA that has a sub-pod, and every sub-pod manager,
     is computed straight from the PAs they own (parent = own PAs + all sub-pod PAs, sub-pod manager = own sub-pod PAs). */
  const subPA=pl.filter(p=>p.s),hs=[...new Set(subPA.flatMap(p=>[p.m,p.s]))],subs=[...new Set(subPA.map(p=>p.s))];
- hs.forEach(n=>{const x=pl.filter(p=>own(p,n));mt[n]=x.reduce((s,p)=>s+p.t,0);ma[n]=x.reduce((s,p)=>s+p.a,0)});
+ hs.forEach(n=>{const x=pl.filter(p=>own(p,n));mt[n]=ks.reduce((s,k)=>{const m=S.data.months[k],v=(m.st||{})[n];return s+(v!=null?v:m.pas.filter(p=>own(p,n)).reduce((c,p)=>c+p.t,0))},0);ma[n]=x.reduce((s,p)=>s+p.a,0)});
  const mg=Object.keys(mt).map(n=>({n,t:mt[n],a:ma[n]||0,p:mt[n]?(ma[n]||0)/mt[n]:0,d:mt[n]-(ma[n]||0)})).sort((a,b)=>b.a-a.a);
  return{ks,pl,mg,hs,subs,daily,days,el,dim:ks.length==1?days:0,drr:ks.length==1?S.data.months[ks[0]].drr||0:0,T:pl.reduce((s,p)=>s+p.t,0),A:pl.reduce((s,p)=>s+p.a,0)}}
 const SC=()=>{const u=S.me,a=u.acc&&u.acc[S.view];return a=='all'?'':(u.scope||'')};
@@ -891,6 +891,8 @@ function parseWb(wb){const R=n=>wb.Sheets[n]?XLSX.utils.sheet_to_json(wb.Sheets[
  for(let c=1;c<hd.length&&hd[c]&&!/net/i.test(hd[c]);c++)cols.push(c);
  dr.slice(1).forEach(r=>{if(typeof r[0]!='number'||r[0]<40000)return;const dt=new Date(Math.round((r[0]-25569)*864e5)),mo=dt.getUTCMonth(),k=dt.getUTCFullYear()+'-'+String(mo+1).padStart(2,'0');yr[mo]=dt.getUTCFullYear();(byM[k]=byM[k]||[]).push({d:dt.getUTCDate(),t:+r[cols[cols.length-1]+1]||0,v:Object.fromEntries(cols.map(c=>[String(hd[c]).trim(),+r[c]||0]))})});
  for(const r of R('Managerial Leaderboard').slice(2)){if(/total/i.test(r[1]))break;if(typeof r[1]=='string'&&typeof r[2]=='number')mt[r[1].trim()]=r[2]}
+  const st={},lbr=R('Managerial Leaderboard'),pi=lbr.findIndex(r=>/^pod .+ lb$/i.test(String(r[0]||'').trim()));
+ if(pi>=0){let sum=0;for(const r of lbr.slice(pi+2)){if(typeof r[1]!='string'||typeof r[2]!='number'||/total/i.test(r[1]))break;st[r[1].trim()]=r[2];sum+=r[2]}if(sum)st[String(lbr[pi][0]).trim().replace(/^pod\s+|\s+lb$/gi,'')]=sum}
  const pwk={},pdk={},rw=R(wb.SheetNames.find(n=>/^raw$/i.test(n.trim()))||''),rh=(rw[0]||[]).map(x=>String(x||'').trim().toLowerCase()),rd=rh.findIndex(x=>/^date of sale/.test(x)),rp=rh.findIndex(x=>/^pa name/.test(x)),rn=rh.findIndex(x=>x=='net revenue');
  if(rd>=0&&rp>=0&&rn>=0)rw.slice(1).forEach(r=>{if(!r[rp]||typeof r[rn]!='number'||typeof r[rd]!='number')return;const dt=new Date(Math.round((r[rd]-25569)*864e5)),k=dt.getUTCFullYear()+'-'+String(dt.getUTCMonth()+1).padStart(2,'0'),w=Math.min(3,Math.floor((dt.getUTCDate()-1)/7)),n_=String(r[rp]).trim().toLowerCase();pwk[k]=pwk[k]||{};(pwk[k][n_]=pwk[k][n_]||[0,0,0,0])[w]+=r[rn];pdk[k]=pdk[k]||{};(pdk[k][n_]=pdk[k][n_]||new Array(31).fill(0))[dt.getUTCDate()-1]+=r[rn]});
  const ms=MN.map((m,i)=>[m,i,wb.SheetNames.find(s=>s.trim().toLowerCase()==m.toLowerCase())]).filter(x=>x[2]);
@@ -898,7 +900,7 @@ function parseWb(wb){const R=n=>wb.Sheets[n]?XLSX.utils.sheet_to_json(wb.Sheets[
   /* NEW: sub-pod column = header containing "sub" (falls back to the 7th column, which the sheet already carried). "-", "NA", "None" etc. mean no sub-pod. */
   const sc=(rr[h]||[]).findIndex(x=>/sub/i.test(String(x||''))),si=sc>=0?sc:6;
   for(let j=h+1;j<rr.length&&rr[j][0];j++){const r=rr[j],sv=String(r[si]||'').trim();pas.push({n:String(r[0]).trim(),t:+r[1]||0,a:+r[2]||0,m:String(r[5]||'').trim(),s:/^(-|—|na|n\/a|none|nil|0)$/i.test(sv)?'':sv})}
-  const y=yr[i]||new Date().getFullYear(),k=y+'-'+String(i+1).padStart(2,'0');out[k]={label:m+' '+y,pas,mt:ms.length==1&&Object.keys(mt).length?mt:null,daily:(byM[k]||[]).sort((a,b)=>a.d-b.d),pw:pwk[k]||{},pd:pdk[k]||{},drr:0}});
+  const y=yr[i]||new Date().getFullYear(),k=y+'-'+String(i+1).padStart(2,'0');out[k]={label:m+' '+y,pas,mt:ms.length==1&&Object.keys(mt).length?mt:null,daily:(byM[k]||[]).sort((a,b)=>a.d-b.d),pw:pwk[k]||{},pd:pdk[k]||{},drr:0,st:ms.length==1?st:{}}});
 return fixNames(out)}
 function vwb(o){const err=[],warn=[],info=[],nm2=a=>a.slice(0,5).join(', ')+(a.length>5?` +${a.length-5} more`:'');
  Object.keys(o).sort().forEach(k=>{const m=o[k],lab=m.label,old=S.data.months[k];if(!m.pas.length){err.push(`${lab}: no PA rows found`);return}
