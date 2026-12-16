@@ -878,7 +878,15 @@ async function bulk(){const rows=id('bc').value.trim().split(/\r?\n/).map(l=>l.s
   if(!/^\S+@\S+\.\S+$/.test(e)||(pw||'').length<6||!['pa','pod','admin'].includes(r)||(r=='pod'&&!scope)){bad.push(em||'(blank)');continue}
   const vs=r=='admin'?ROLEV.admin:vw?[...new Set(vw.split('|').map(mv))].filter(v=>VIEWS[v]&&v!='admin'):ROLEV[r],x=await mkUser({email:e,pw,role:r,name:name||'',scope:scope||'',views:vs.length?vs:ROLEV[r],acc:Object.fromEntries((vs.length?vs:ROLEV[r]).map(v=>[v,r=='pod'?'own':'all']))}),i=S.users.findIndex(y=>y.email==e);i>=0?(S.users[i]=x,u++):(S.users.push(x),a++)}
  save();shell();alert(`Added ${a}, updated ${u}`+(bad.length?`, skipped ${bad.length}: `+bad.join(', '):'')+'. Click Publish to make it live.')}
-
+ 
+/* Manager name variants -> official spelling (variant in lowercase) */
+const NAMEV={gagan:'Gagandeep',mani:'Manikandan',devu:'Devoo'};
+function fixNames(o){Object.values(o).forEach(m=>{const clean=v=>{const t=String(v||'').trim().replace(/\s+/g,' ');return NAMEV[t.toLowerCase()]||t},
+ list=[...new Set(Object.keys((m.daily[0]||{v:m.mt||{}}).v).map(clean))],
+ fix=v=>{const t=clean(v),ex=list.find(x=>x.toLowerCase()==t.toLowerCase());if(ex)return ex;const c=list.filter(x=>al(x,t));return c.length==1?c[0]:t},
+ ren=obj=>Object.entries(obj).reduce((r,[n,v])=>{const k=fix(n);r[k]=(r[k]||0)+v;return r},{});
+ m.pas.forEach(p=>{p.m=fix(p.m);p.s=fix(p.s)});m.daily.forEach(d=>d.v=ren(d.v));if(m.mt)m.mt=ren(m.mt)});return o}
+ 
 function parseWb(wb){const R=n=>wb.Sheets[n]?XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null}):[],dn=wb.SheetNames.find(n=>/daily/i.test(n)),dr=dn?R(dn):[],hd=dr[0]||[],cols=[],byM={},yr={},out={},mt={};
  for(let c=1;c<hd.length&&hd[c]&&!/net/i.test(hd[c]);c++)cols.push(c);
  dr.slice(1).forEach(r=>{if(typeof r[0]!='number'||r[0]<40000)return;const dt=new Date(Math.round((r[0]-25569)*864e5)),mo=dt.getUTCMonth(),k=dt.getUTCFullYear()+'-'+String(mo+1).padStart(2,'0');yr[mo]=dt.getUTCFullYear();(byM[k]=byM[k]||[]).push({d:dt.getUTCDate(),t:+r[cols[cols.length-1]+1]||0,v:Object.fromEntries(cols.map(c=>[String(hd[c]).trim(),+r[c]||0]))})});
@@ -891,7 +899,7 @@ function parseWb(wb){const R=n=>wb.Sheets[n]?XLSX.utils.sheet_to_json(wb.Sheets[
   const sc=(rr[h]||[]).findIndex(x=>/sub/i.test(String(x||''))),si=sc>=0?sc:6;
   for(let j=h+1;j<rr.length&&rr[j][0];j++){const r=rr[j],sv=String(r[si]||'').trim();pas.push({n:String(r[0]).trim(),t:+r[1]||0,a:+r[2]||0,m:String(r[5]||'').trim(),s:/^(-|—|na|n\/a|none|nil|0)$/i.test(sv)?'':sv})}
   const y=yr[i]||new Date().getFullYear(),k=y+'-'+String(i+1).padStart(2,'0');out[k]={label:m+' '+y,pas,mt:ms.length==1&&Object.keys(mt).length?mt:null,daily:(byM[k]||[]).sort((a,b)=>a.d-b.d),pw:pwk[k]||{},pd:pdk[k]||{},drr:0}});
- return out}
+return fixNames(out)}
 function vwb(o){const err=[],warn=[],info=[],nm2=a=>a.slice(0,5).join(', ')+(a.length>5?` +${a.length-5} more`:'');
  Object.keys(o).sort().forEach(k=>{const m=o[k],lab=m.label,old=S.data.months[k];if(!m.pas.length){err.push(`${lab}: no PA rows found`);return}
   info.push(`${lab}: ${m.pas.length} PAs, ${m.daily.length} days of daily data`+(old?` (replaces the existing month, which had ${old.pas.length} PAs)`:''));
