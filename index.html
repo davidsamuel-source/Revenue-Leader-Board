@@ -1274,7 +1274,7 @@ function fade(s,delay){
  s.g.gain.setTargetAtTime(0,t,.15);s.src.stop(t+.9);
 }
 
-const synthDrum=drum,synthClap=clap,synthHit=sndHit;
+let drum=function(){};const synthDrum=drum,synthClap=clap,synthHit=sndHit;
 let rollS=null;
 drum=function(level,secs){
  if(!level||!S.snd){if(rollS){fade(rollS);rollS=null}return synthDrum(0)}
