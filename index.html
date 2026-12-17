@@ -1249,7 +1249,46 @@ function stop(){
  D.loops.forEach(clearInterval);D.loops=[];
  if(D.pending){clearTimeout(D.pending.t);clearTimeout(D.pending.end);D.pending=null}
 }
+/* ---- MP3 sounds from the repo's /sounds folder; the built-in synth stays as the fallback ---- */
+const SND={drumroll:'sounds/drumroll.mp3',reveal:'sounds/reveal.mp3',applause:'sounds/applause.mp3'},RAW={},BUF={};
+/* download while the page loads, so nothing is fetched in the middle of the presentation */
+Object.keys(SND).forEach(k=>RAW[k]=fetch(SND[k]).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null));
 
+function loadSounds(){ /* called by the Present click */
+ const c=ac(),keys=Object.keys(SND);if(!c)return;
+ Promise.all(keys.map(k=>BUF[k]?1:RAW[k]
+  .then(b=>b&&c.decodeAudioData(b.slice(0)))
+  .then(a=>{if(a)BUF[k]=a;return a?1:0}).catch(()=>0)))
+ .then(ok=>{const miss=keys.filter((k,i)=>!ok[i]);toast(miss.length?'Sound file(s) not loaded: '+miss.join(', ')+'. Using built-in sound.':'Sounds ready',miss.length?'bad':'ok')});
+}
+
+function play(name,vol,loopIt){
+ const c=S.snd&&ac();if(!c||!BUF[name])return null;
+ const src=c.createBufferSource(),g=c.createGain();
+ src.buffer=BUF[name];g.gain.value=vol;src.connect(g);g.connect(c.destination);
+ if(loopIt){src.loop=true;src.loopStart=.1;src.loopEnd=src.buffer.duration-.1} /* skips MP3 edge silence */
+ src.start();return{c,src,g};
+}
+function fade(s,delay){
+ const t=s.c.currentTime+(delay||0);
+ s.g.gain.setTargetAtTime(0,t,.15);s.src.stop(t+.9);
+}
+
+const synthDrum=drum,synthClap=clap,synthHit=sndHit;
+let rollS=null;
+drum=function(level,secs){
+ if(!level||!S.snd){if(rollS){fade(rollS);rollS=null}return synthDrum(0)}
+ if(!rollS)rollS=play('drumroll',.001,true);
+ if(!rollS)return synthDrum(level,secs);
+ const g=rollS.g.gain,t=rollS.c.currentTime;
+ g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(level,t+(secs||.4));
+};
+clap=function(vol,secs){
+ const s=play('applause',Math.min(1,vol*2));
+ if(s)fade(s,secs);else synthClap(vol,secs);
+};
+sndHit=function(){if(S.snd&&!play('reveal',1))synthHit()};
+ 
 /* ---- reveal scripts: each returns one function per click ---- */
 const SETUP={
  /* numbers roll until the next click, then lock in with applause */
@@ -1386,7 +1425,7 @@ rnrPres=function(){
  const el=document.createElement('div');el.id='px-deck';el.tabIndex=-1;el.setAttribute('role','dialog');el.setAttribute('aria-label','RNR presentation');
  el.innerHTML='<div class=pxg></div><div class=pxs></div><div class=pxn></div>';
  D={el,y:scrollY,full:0,loops:[],acts:[]};
- S.snd=true;ac(); /* sound starts on; the Present click lets the browser play it */
+  S.snd=true;ac();loadSounds(); /* sound starts on; the Present click lets the browser play it */
  document.body.appendChild(el);document.body.classList.add('present');scale();
  el.addEventListener('click',e=>{
   const b=e.target.closest('button');
@@ -1401,6 +1440,33 @@ rnrPres=function(){
  addEventListener('resize',scale);document.addEventListener('keydown',keys);document.addEventListener('fullscreenchange',fsChange);
  load(k);el.focus();
  const req=el.requestFullscreen&&el.requestFullscreen();if(req)req.catch(()=>{});
+};
+})();
+/* ===== RNR lock: the tab stays hidden from PAs and pods until the admin releases that month ===== */
+(()=>{
+const openRnr=V.rnr;
+const month=()=>{const ks=mk();return ks.includes(S.rnm)?S.rnm:ks[ks.length-1]};
+const released=m=>((S.data.cfg||{}).rnrOpen||{})[m]===true; /* default: hidden */
+
+V.rnr=function(g){
+ const m=month();if(!m)return openRnr(g);
+ const open=released(m),label=E(S.data.months[m].label);
+ if(S.me&&S.me.role=='admin')
+  return`<div class="alertb ${open?'ok':'warn'}" style="align-items:center;justify-content:space-between;flex-wrap:wrap"><span>${open?'🔓':'🔒'} ${label} RNR is ${open?'visible to everyone':'hidden from PAs and pods'} <small>(Publish after changing)</small></span><button onclick="rnrRelease('${m}')">${open?'Hide again':'Release to everyone'}</button></div>`+openRnr(g);
+ if(open){ /* released: show the winners' names too */
+  const k=m+'|'+Math.min(3,Math.max(0,+S.rnt||0));(S.rvd=S.rvd||{})[k]=1;
+  return openRnr(g);
+ }
+ RN=null;
+ return`<div class=row style="justify-content:space-between"><h3 class=sec style="margin:0">🏆 RNR</h3><label class=mu>As of <select onchange="S.rnm=this.value;shell()">${mk().map(k=>`<option value=${k} ${k==m?'selected':''}>${E(S.data.months[k].label)}`).join('')}</select></label></div>
+<div class=card style="text-align:center;padding:64px 20px;margin-top:14px"><div class=rv-q>🤫</div><h2>${label} results are under wraps</h2><p class=mu>Winners and numbers will be revealed at the RNR meeting.</p></div>`;
+};
+
+window.rnrRelease=function(m){
+ if(!S.me||S.me.role!='admin')return;
+ const c=CFGX();c.rnrOpen=c.rnrOpen||{};c.rnrOpen[m]=!released(m);
+ save();shell();
+ alert((c.rnrOpen[m]?'Released':'Hidden')+'. Now go to Admin and click Publish so it applies to everyone.');
 };
 })();
 (async()=>{if(LS.th)document.documentElement.dataset.theme=LS.th;id('app').innerHTML='<div class=boot role=status><div class=spin></div>Loading…</div>';await load();const u=SS.rlu&&Date.now()-(+SS.rlt||0)<288e5&&S.users.find(x=>x.email==SS.rlu);u?start(u):loginUI()})();
