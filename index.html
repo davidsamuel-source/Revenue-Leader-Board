@@ -436,7 +436,7 @@ function paTable(g,o={}){const f=S.f,n=g.ks.length||1,one=g.ks.length==1,w=o.mtd
  return`<div class=card>${o.nf?`<div class=row><b style="margin-left:auto">${L.length} PAs</b></div>`:`<div class=row>${sel('m',[['','All managers'],...mgs.map(x=>[x,x])])}${sel('t',[['','All targets'],['16000',D(su(16000))],['10720',D(su(10720))],['o','Others']])}<b style="margin-left:auto">${L.length} PAs</b></div>`}<table><tr><th>Overall<th>PA<th>Manager<th>Team<th>Achievement<th>${o.mtd?'MTD target':'Target'}<th>Progress<th>Deficit${w<0?'<th>NRR / day':''}${o.mv?'<th>Move':''}${wc?WK.map((_,i)=>`<th>W${i+1}`).join(''):''}${L.map((p,i)=>`<tr class="${p.n.toLowerCase()==(S.me.name||'').toLowerCase()?'me':''}"><td>${rk(OV[p.n])}<td>${av(p.n)}<b>${nm(p.n)}</b><td><span class=tg>${E(mk_(p))}</span><td>#${TM[p.n]} <small class=mu>of ${TS[mk_(p)]}</small><td class=${C(p.p)}>${D(p.a)}<td>${D(p.t)}<td>${bar(p.p)}<small>${P(p.p)}</small><td class=${p.d<=0?'G':'R'}>${D(Math.abs(p.d))}${p.d<=0?' ✓':''}${w<0?`<td>${nrr(p.d,rem)}`:''}${o.mv?`<td>${mvArrow(o.mv(p.n))}`:''}${wc?(p.w||[0,0,0,0]).map(x=>`<td>${D(x)}`).join(''):''}`).join('')}</table></div>`}
 /* ---- KPI module: kpi_metrics.csv + kpi_data.csv (month-over-month, long format) ---- */
 const KRES={webinar_pre_count:'Pre webinar',webinar_post_count:'Post webinar',audit_reports:'Total audits',audit_positive:'Positive audits'},
- KDEF=[['m0_conversion','M0 Conversion Rank','count','high','progress'],['time_based_conversion','Time Based Convr Rank','count','high','progress'],['webinar_attendance','Webinar Attendance Rank','count','high','progress'],['call_duration','Call Duration Rank','duration','high','progress'],['call_attempts','Call Attempts Rank','count','high','progress'],['audit_negative','Audit Reports Rank','count','low','progress'],['incentive_prediction','Incentives Prediction','currency','high','progress']].map(([metric,label,type,better,screen])=>({metric,label,type,better,screen})),
+ KDEF=[['m0_conversion','M0 Conversion Rank','count','high','progress'],['time_based_conversion','Time Based Convr Rank','count','high','progress'],['webinar_attendance','Webinar Attendance Rank','rate','high','progress'],['call_duration','Call Duration Rank','duration','high','progress'],['call_attempts','Call Attempts Rank','count','high','progress'],['audit_negative','Audit Reports Rank','count','low','progress'],['incentive_prediction','Incentives Prediction','currency','high','progress']].map(([metric,label,type,better,screen])=>({metric,label,type,better,screen})),
  kreg=()=>(S.data.kpi&&S.data.kpi.metrics&&S.data.kpi.metrics.length)?S.data.kpi.metrics:KDEF,
  hsh=t=>{let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0)/4294967295},
  kx=(l,v,s,c='')=>`<div class="card k"><small>${l}</small><b class="${c}">${v}</b>${s?`<small class=sb>${s}</small>`:''}</div>`,
@@ -466,7 +466,11 @@ function scParse(wb){
   for(let c=3;c<(RO[h]||[]).length-1;c+=2){const mo=y+'-'+String((c-3)/2+1).padStart(2,'0'),a=nz(RO[h][c]),b=nz(RO[h][c+1]);if(a.startsWith('pre')&&b.startsWith('post')){pre[c]=mo;post[c+1]=mo}}
   roll(RO.slice(h+1),pre,'webinar_pre_count');roll(RO.slice(h+1),post,'webinar_post_count')}}
  /* WA %: one column per day, summed per month */
- const WA=sh(['wa %','wa%','wa']);if(WA){const h=hdrRow(WA);if(h>=0){n++;const d={};(WA[h]||[]).forEach((x,c)=>{if(c>=3&&typeof x=='number'&&x>30000)d[c]=sd(x)});roll(WA.slice(h+1),d,'webinar_attendance')}}
+  const WA=sh(['wa %','wa%','wa']);if(WA){const h=hdrRow(WA);if(h>=0){n++;
+  const MS=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],hd=WA[h]||[],y0=+(mk().slice(-1)[0]||'').slice(0,4)||new Date().getFullYear(),base={},A={},B={},T={};
+  for(let c=3;c<hd.length-1;c++){const t=nz(hd[c]),m=MS.indexOf(t.slice(0,3));if(m<0||/attended/.test(t)||!/attended/.test(nz(hd[c+1])))continue;base[c]=((t.match(/\d{4}/)||[])[0]||y0)+'-'+String(m+1).padStart(2,'0')}
+  WA.slice(h+1).forEach(r=>{if(!String(r[1]||r[0]||'').trim())return;const k=keyOf(r);Object.keys(base).forEach(c=>{c=+c;const mo=base[c],b=num(r[c]),a=num(r[c+1]);if(b==null&&a==null)return;(B[mo]=B[mo]||{})[k]=(B[mo][k]||0)+(b||0);(A[mo]=A[mo]||{})[k]=(A[mo][k]||0)+(a||0);T[mo]=(T[mo]||0)+(b||0)})});
+  Object.keys(B).forEach(mo=>{if(T[mo]>0)Object.keys(B[mo]).forEach(k=>{put(mo,k,'webinar_attendance',A[mo][k]);put(mo,k,'wa_base',B[mo][k])})})}}
  /* M0 CONV: one column per month */
  const M0=sh(['m0 conv','m0 conversion','m0 conv.']);if(M0){const h=hdrRow(M0);if(h>=0){n++;const d={};(M0[h]||[]).forEach((x,c)=>{if(c>=3&&typeof x=='number'&&x>30000)d[c]=sd(x)});roll(M0.slice(h+1),d,'m0_conversion')}}
   /* Time based Conv %: one column per month, same layout as M0 CONV (count of the PA's payments in that month) */
@@ -484,11 +488,12 @@ function scParse(wb){
 
 function scMap(raw){const ro=[...new Set(mk().flatMap(m=>S.data.months[m].pas.map(p=>p.n)))],rl=new Map(ro.map(n=>[n.toLowerCase(),n])),cache={},unk=new Set(),rows={},
  res=k=>{if(k in cache)return cache[k];const i=k.indexOf('|'),f=k.slice(0,i),s=k.slice(i+1);let r=(s&&s!=f&&rl.get(s.toLowerCase()))||rl.get(f.toLowerCase())||rl.get(s.toLowerCase());if(!r){const c=ro.filter(n=>al(n,f)||al(n,s));if(c.length==1)r=c[0]}return cache[k]=r||s||f};
- Object.keys(raw).forEach(mo=>{const o=rows[mo]={};Object.keys(raw[mo]).forEach(k=>{const n=res(k);if(!rl.has(n.toLowerCase()))unk.add(n);const t=o[n]=o[n]||{};Object.entries(raw[mo][k]).forEach(([m,v])=>t[m]=[v,null])})});
+ Object.keys(raw).forEach(mo=>{const o=rows[mo]={};Object.keys(raw[mo]).forEach(k=>{const n=res(k);if(!rl.has(n.toLowerCase()))unk.add(n);const t=o[n]=o[n]||{};const q=raw[mo][k];Object.entries(q).forEach(([m,v])=>{if(m=='wa_base')return;t[m]=[v,m=='webinar_attendance'&&q.wa_base!=null?q.wa_base:null]})})});
  return{metrics:KDEF,rows,unk:[...unk]}}
 let _sd,_sk='';
 function scDef(){const k=mk().map(m=>S.data.months[m].pas.length).join(',')+'#'+mk().length;if(_sk==k&&_sd)return _sd;const m=scMap(SCRAW);_sk=k;return _sd=m}
-function kmig(k){if(k._m2)return;k._m2=1;const mp={};if(k.metrics)k.metrics=k.metrics.map(m=>mp[m.metric]?{...KDEF.find(x=>x.metric==mp[m.metric])}:m);Object.values(k.rows||{}).forEach(o=>Object.values(o).forEach(pm=>Object.keys(mp).forEach(old=>delete pm[old])))}
+function kmig(k){if(!k._m3){k._m3=1;if(k.metrics)k.metrics=k.metrics.map(m=>m.metric=='webinar_attendance'?{...m,type:'rate'}:m)}
+ if(k._m2)return;k._m2=1;const mp={};if(k.metrics)k.metrics=k.metrics.map(m=>mp[m.metric]?{...KDEF.find(x=>x.metric==mp[m.metric])}:m);Object.values(k.rows||{}).forEach(o=>Object.values(o).forEach(pm=>Object.keys(mp).forEach(old=>delete pm[old])))}
 async function kwb(f){if(!f)return;let msg;try{if(typeof XLSX=='undefined')throw Error('Excel library not loaded, check your connection');const buf=await f.arrayBuffer(),nm_=XLSX.read(buf,{type:'array',bookSheets:true}).SheetNames.filter(n=>/^(reachouts|wa ?%|m0 conv\.?|m0 conversion|time based conv.*|qa audit.*|calls? kpi.*)$/i.test(String(n).trim())),wb=XLSX.read(buf,{type:'array',sheets:nm_}),r=scParse(wb);if(!r.sheets)throw Error('none of the sheets Reachouts, WA %, M0 CONV, Time based Conv %, QA Audit Rank, Calls KPI were found');const m=scMap(r.raw),mos=Object.keys(m.rows).sort();if(!mos.length)throw Error('the sheets had no rows with data');S.data.kpi={metrics:KDEF,rows:m.rows};
  msg=`Loaded ${r.sheets} of 6 sheets · ${mos.length} month(s) (${mos[0]} to ${mos[mos.length-1]}) · ${m.unk.length?m.unk.length+' name(s) not in the revenue sheet: '+m.unk.slice(0,5).join(', '):'all names matched'}. Now click Publish.`;save()}catch(e){window.__terr=1;msg='Scorecard upload failed: '+e.message}shell();const ke=id('ks');if(ke)ke.textContent=msg}
 const kd=()=>{const k=S.data.kpi;if(k&&k.rows&&Object.keys(k.rows).length){kmig(k);return k}return scDef()};
@@ -954,12 +959,12 @@ function rnrX(g,K,o){
   box=(t,l,h)=>`<div class="card gxc"><b>${t}</b>${l.length?l.join(''):`<p class=mu>${h}</p>`}</div>`,
   WA=K.out.webinar_attendance,M0=K.out.m0_conversion;
  /* 2. Webinar: attended / registrations, min 100 registrations */
- const wa=(WA?WA.L:[]).filter(x=>pa(x.n)).map(x=>({n:x.n,at:x.val,rg:reg(x.k)})).filter(x=>x.rg>=100).map(x=>({...x,r:x.at/x.rg})).sort((a,b)=>b.r-a.r||b.at-a.at).slice(0,3);
+ const wa=(WA?WA.L:[]).filter(x=>pa(x.n)).map(x=>({n:x.n,at:x.v,rg:x.b})).filter(x=>x.rg>=100).map(x=>({...x,r:x.at/x.rg})).sort((a,b)=>b.r-a.r||b.at-a.at).slice(0,3);
  /* 3. M0 sales conversions */
  const m0=(M0?M0.L:[]).filter(x=>pa(x.n)&&x.val>0).slice(0,3);
  /* 4. Best POD = 60% revenue ach% + 20% WA% + 20% M0 conv% */
- const pods=g.mg.map(m=>{let at=0,rg=0,u=0,ld=0;memOf(g.pl,m.n).forEach(p=>{const k=p.n.toLowerCase(),w=gv('webinar_attendance',k),c=gv('m0_conversion',k);at+=w?w.val:0;rg+=reg(k);if(c){u+=c.v;ld+=c.b}});
-  const rv=m.p*100,wp=rg?at/rg*100:0,cv=ld>0?u/ld*100:(rg?u/rg*100:0);return{n:m.n,rv,wp,cv,u,s:rv*.6+wp*.2+cv*.2}}).sort((a,b)=>b.s-a.s),best=pods[0];
+ const pods=g.mg.map(m=>{let at=0,rg=0,rr=0,u=0,ld=0;memOf(g.pl,m.n).forEach(p=>{const k=p.n.toLowerCase(),w=gv('webinar_attendance',k),c=gv('m0_conversion',k);at+=w?w.v:0;rg+=w?w.b:0;rr+=reg(k);if(c){u+=c.v;ld+=c.b}});
+  const rv=m.p*100,wp=rg?at/rg*100:0,cv=ld>0?u/ld*100:(rr?u/rr*100:0);return{n:m.n,rv,wp,cv,u,s:rv*.6+wp*.2+cv*.2}}).sort((a,b)=>b.s-a.s),best=pods[0];
  /* 5. Shout-outs: only #1 per category */
  const one=t=>{const x=t&&t.L.find(z=>pa(z.n));return x||null},dl=one(K.out.call_attempts),du=one(K.out.call_duration),
   sh=[['📞','Top Dials',dl&&dl.n,dl&&Math.round(dl.val).toLocaleString('en-US')+' call attempts'],
@@ -1178,6 +1183,8 @@ const css=document.createElement('style');css.id='px-deck-css';css.textContent=`
 #px-deck button.on{background:var(--p);border-color:var(--p);color:#06101f}
 .pxn i{width:9px;height:9px;border-radius:9px;background:var(--b);transition:width .35s,background .35s}.pxn i.on{width:30px;background:var(--gold)}
 .pxg{position:absolute;left:0;top:0;height:4px;background:linear-gradient(90deg,var(--p),var(--gold));transition:width .5s cubic-bezier(.22,1,.36,1)}
+#px-deck .bz{filter:blur(12px);user-select:none;transition:filter .9s cubic-bezier(.22,1,.36,1)}
+#px-deck .bz.un{filter:none}
 `;
 document.head.appendChild(css);
 
@@ -1308,30 +1315,42 @@ const SETUP={
   }];
  },
  /* everything visible except the person; names keep rotating. Clicks reveal 3rd, 2nd, 1st */
- pxpod(f){
-  const slots=[...f.querySelectorAll('.pl')].map(p=>{
-   const who=p.querySelector('.who'),real=who.innerHTML,s={rank:+p.dataset.r,who,real,open:false};
-   who.innerHTML='<span class=av>🎭</span><b class=pn></b>';s.pn=who.querySelector('.pn');s.pn.innerHTML=nm(rnd(D.names));
-   return s;
-  });
-  loop(100,()=>{slots.forEach(s=>{if(!s.open)s.pn.innerHTML=nm(rnd(D.names))});if(slots.some(s=>!s.open))beat(.04)});
+  pxpod(f){
+  const slots=[...f.querySelectorAll('.pl')].map(p=>{const who=p.querySelector('.who');who.classList.add('bz');return{rank:+p.dataset.r,who}});
   return slots.sort((a,b)=>b.rank-a.rank).map(s=>quiet=>{
-   const open=()=>{s.open=true;s.who.innerHTML=s.real;if(!quiet){pop(s.who);celebrate(s.rank==1)}};
+   const open=()=>{s.who.classList.add('un');if(!quiet){pop(s.who);celebrate(s.rank==1)}};
    quiet?open():suspense(s.rank==1?3000:1600,()=>{},open);
   });
  },
- /* one name per click: webinar 3rd to 1st, then M0 3rd to 1st */
  pxtop(f){
   return[...f.querySelectorAll('.gxc')].flatMap(box=>[...box.querySelectorAll('.gx')].reverse().map(row=>{
-   const name=row.querySelector('.gxn b'),real=name.innerHTML,face=row.querySelector('.av');
-   name.textContent='? ? ? ? ?';if(face)face.style.visibility='hidden';
+   const bl=[row.querySelector('.gxn b'),row.querySelector('.av')].filter(Boolean);
+   bl.forEach(e=>e.classList.add('bz'));
    return quiet=>{
-    const open=()=>{name.innerHTML=real;row.style.background='';if(face)face.style.visibility='';if(!quiet){pop(row);confetti(50);sndHit();clap(.3,1.5)}};
+    const open=()=>{bl.forEach(e=>e.classList.add('un'));row.style.background='';if(!quiet){pop(row);confetti(50);sndHit();clap(.3,1.5)}};
     if(quiet)return open();
     row.style.background='rgba(245,197,24,.18)';
-    suspense(1800,()=>name.innerHTML=nm(rnd(D.names)),open);
+    suspense(1800,()=>{},open);
    };
   }));
+ },
+ pxbest(f){
+  const table=f.querySelector('table'),rows=[...table.rows].slice(1),name=f.querySelector('.win-n'),score=f.querySelector('.win-s'),cup=f.querySelector('.trophy');
+  if(!name)return[];
+  const bl=[name,score,table];bl.forEach(e=>e.classList.add('bz'));
+  cup.style.display='inline-block';
+  const idle=cup.animate([{transform:'rotate(-8deg)'},{transform:'rotate(8deg)'}],{duration:600,iterations:Infinity,direction:'alternate'});
+  return[quiet=>{
+   const open=()=>{
+    idle.cancel();bl.forEach(e=>e.classList.add('un'));
+    if(quiet)return;
+    cup.animate([{transform:'translateY(-500px) scale(3) rotate(-40deg)',opacity:0},{transform:'translateY(14px) scale(1.25)',opacity:1,offset:.7},{transform:'none'}],{duration:1000,easing:'ease-in'});
+    pop(name,500);pop(score,800);
+    rows.forEach((r,i)=>r.animate([{opacity:0,transform:'translateX(-400px)'},{opacity:1,transform:'none'}],{duration:600,delay:1100+(rows.length-1-i)*280,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}));
+    celebrate(1);
+   };
+   quiet?open():suspense(3600,()=>{},open);
+  }];
  },
  /* slot-machine pod names, then trophy drop and the table cascades from last place to first */
  pxbest(f){
